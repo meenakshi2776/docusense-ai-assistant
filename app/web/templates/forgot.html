@@ -1,0 +1,11 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><meta name="referrer" content="no-referrer"><title>Forgot password | DocuSense AI</title><link rel="icon" href="/static/icon.svg" type="image/svg+xml"><link rel="stylesheet" href="/static/app.css"><script src="/static/app.js" defer></script></head>
+<body class="paper"><main id="main">
+<p class="brand"><img src="/static/icon.svg" alt="" width="26" height="26"><a href="/login">DocuSense AI</a></p>
+<h1>Forgot your password?</h1>
+{% if cfg.email_ready %}
+<p>Enter your account's email address and we'll send a link to choose a new one. Your documents and tasks are kept.</p>
+<form data-forgot-form><label>Email <input name="email" type="email" autocomplete="email" required></label><p class="form-error" role="alert" hidden></p><p class="notice" role="status" hidden></p><button type="submit">Send reset link</button></form>
+{% else %}<p>Password reset works by email, and email isn't set up on this server yet.</p>{% endif %}
+<p><a href="/login">Back to sign in</a></p>
+</main><div id="toast" role="status" aria-live="polite" hidden></div></body></html>

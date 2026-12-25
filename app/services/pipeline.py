@@ -32,6 +32,7 @@ from ..nlp import classify, extract, priority, summarize
 from ..nlp.dates import find_dates
 from ..nlp.embeddings import embed
 from ..nlp.preprocess import chunk, clean_text, shorten
+from ..security import keyed_digest
 from . import reminders
 
 log = logging.getLogger("docusense.pipeline")
@@ -47,7 +48,8 @@ class DuplicateImport(Exception):
 
 
 def sha(data: bytes) -> str:
-    return hashlib.sha256(data).hexdigest()
+    """Keyed, so the stored fingerprint does not reveal whether a known file was imported."""
+    return keyed_digest(hashlib.sha256(data).hexdigest())
 
 
 def _create(db: Session, user: User, *, kind: str, title: str, raw: bytes, origin="upload", text="", **extra) -> Source:
@@ -315,6 +317,17 @@ def _save_tasks(db, user, source, result, ids, now) -> None:
         db.flush()
         rescore_task(row, source.text if source.kind != "whatsapp" else t.excerpt, now)
         reminders.sync(db, user, row)
+
+
+def search_ids(db: Session, user_id: str, words: str) -> list[str]:
+    """Content is encrypted in the database, so text search decrypts and compares here."""
+    needle, found = words.casefold(), []
+    rows = db.execute(select(Source.id, Source.title, Source.sender, Source.text).where(Source.user_id == user_id)
+                      .order_by(Source.imported_at.desc()).execution_options(yield_per=10))
+    for source_id, title, sender, text in rows:
+        if any(needle in (value or "").casefold() for value in (title, sender, text)):
+            found.append(source_id)
+    return found
 
 
 def rescore_task(task: ActionItem, context: str, now: datetime) -> bool:

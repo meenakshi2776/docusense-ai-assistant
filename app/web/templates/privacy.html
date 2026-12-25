@@ -9,9 +9,9 @@
 <h2>Where it is processed</h2>
 <p>Text recognition, extraction, summaries and search all run on this server with models stored on it. Nothing is sent to an AI provider unless whoever runs the server has set one up <em>and</em> you turn it on in Settings. In that case your question and up to five matching passages are sent.</p>
 <h2>What else leaves the server</h2>
-<ul><li>Email reminders and digests go through the server's email provider, if you confirm an address. They contain task titles, notes and dates.</li><li>WhatsApp reminders go through Meta, if you opt in.</li><li>Gmail is read only after you connect it, only for the search you type, and only when you press Import.</li><li>A calendar link shows confirmed dates to anyone who has the link.</li></ul>
+<ul><li>Email reminders and digests go through the server's email provider, if you confirm an address. They contain task titles, notes and dates, and ordinary email isn't private from mail providers. Password reset links are sent the same way.</li><li>WhatsApp reminders go through Meta, if you opt in.</li><li>Gmail is read only after you connect it, only for the search you type, and only when you press Import.</li><li>A calendar link shows confirmed dates to anyone who has the link.</li></ul>
 <h2>Who can see it</h2>
-<p>Other users can't. Whoever runs this server controls its database and could technically read what is in it: content is not end-to-end encrypted. Gmail credentials are encrypted before they are stored.</p>
+<p>Other users can't. Your documents, messages, tasks and search data are encrypted before they are written to the database, so a copy of the database alone can't be read. This isn't end-to-end encryption: the server holds the key, because it has to read your content to find dates, answer questions and send reminders. Whoever runs this server could therefore still read it. Your email address, settings, dates and priorities are stored unencrypted.</p>
 <h2>How long it is kept</h2>
 <p>Guest workspaces are deleted after {{ cfg.guest_hours }} hours. Account content stays until you delete an item, all content or the account, all in Settings or on the item itself. Notifications are removed after 180 days. Database backups made by the hosting provider may last a little longer.</p>
 <h2>Source code</h2>

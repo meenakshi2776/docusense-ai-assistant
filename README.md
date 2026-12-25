@@ -34,7 +34,7 @@ It is meant for students following college notices, job seekers tracking intervi
 | Priority | A 0 to 100 score built from named factors and explained on screen; you can override it |
 | Tasks and reminders | Edit, complete, dismiss, custom reminders, overdue alerts, a daily digest, notification history |
 | Ask your documents | Hybrid retrieval with quoted answers and links to the source. Says so when the answer isn't there. Works without any API key |
-| Privacy | Accounts isolated from each other, guest workspaces that expire, export, delete everything |
+| Privacy | Content encrypted in the database (AES-256-GCM), accounts isolated from each other, password reset by email, guest workspaces that expire, export, delete everything |
 
 <table><tr>
 <td><img src="docs/screenshots/item.png" alt="An imported interview letter with its tasks and priority explanation"></td>
@@ -128,7 +128,7 @@ TEST_DATABASE_URL=postgresql://user:pass@host/db pytest       # PostgreSQL (use 
 python scripts/evaluate.py test
 ```
 
-172 tests cover extraction, OCR, parsing, dates, priority, tasks, retrieval, reminders, delivery, isolation between users, deletion and hostile input. Email tests send through a real SMTP server on localhost. See [docs/testing.md](docs/testing.md).
+180 tests cover extraction, OCR, parsing, dates, priority, tasks, retrieval, reminders, delivery, encryption, password reset, isolation between users, deletion and hostile input. Email tests send through a real SMTP server on localhost. See [docs/testing.md](docs/testing.md).
 
 ## Deployment
 
@@ -143,13 +143,13 @@ The repository includes a `Dockerfile`, a Render blueprint and a workflow that t
 - English only. Handwriting and poor photos are unreliable.
 - Extraction rules cover common phrasings; unusual ones will be missed. Check the original for anything that matters.
 - Answers are quoted sentences, not written prose, unless an external model is switched on. Two of five unanswerable test questions got an irrelevant quote instead of "not found".
-- Data is not end-to-end encrypted: whoever runs the server can read its database.
-- There is no password reset by email yet.
+- Content is encrypted in the database, but not end to end: the running server has to read it, so whoever runs the server could too.
+- Password reset and email reminders need an email provider to be set up.
 - On a sleeping free host, reminders can be 15 minutes late or more.
 
 ## Possible next steps
 
-Password reset, Hindi and other Indian languages, a cross-encoder to improve "not found" decisions, a real and consented evaluation set, recurring tasks, `.zip` chat exports.
+Hindi and other Indian languages, a cross-encoder to improve "not found" decisions, a real and consented evaluation set, recurring tasks, `.zip` chat exports.
 
 ## Author, licence and credits
 

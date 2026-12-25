@@ -1,12 +1,13 @@
 """JSON API. Every query is filtered by the signed-in user's id."""
 import json
+import logging
 import re
 import secrets
 from datetime import datetime, time, timedelta
 from typing import Annotated, Literal
 from zoneinfo import ZoneInfo, available_timezones
 
-from fastapi import APIRouter, Depends, File, Header, HTTPException, Request, Response, UploadFile
+from fastapi import APIRouter, BackgroundTasks, Depends, File, Header, HTTPException, Request, Response, UploadFile
 from fastapi.responses import JSONResponse
 from pydantic import BaseModel, Field, field_validator
 from sqlalchemy import delete, select, update
@@ -27,6 +28,7 @@ from ..models import (
     LoginSession,
     Message,
     Notification,
+    PasswordReset,
     Reminder,
     Source,
     User,
@@ -49,6 +51,7 @@ from ..services import calendar, gmail, notify, pipeline, reminders
 from ..services import digest as digest_service
 
 router = APIRouter(prefix="/api")
+log = logging.getLogger("docusense.accounts")
 DB = Annotated[Session, Depends(get_db)]
 Me = Annotated[User, Depends(api_user)]
 EMAIL_RX = re.compile(r"^[^@\s]{1,64}@[^@\s]+\.[^@\s.]{2,}$")
@@ -119,6 +122,57 @@ def login(body: Credentials, request: Request, db: DB):
     user = db.scalar(select(User).where(User.email == body.email))
     if not verify_password(user.password_hash if user else None, body.password):
         raise HTTPException(401, "That email and password don't match.")
+    return _signed_in(db, user)
+
+
+class Forgot(BaseModel):
+    email: str = Field(max_length=254)
+
+
+def _send_reset(user_email: str, link: str) -> None:
+    try:
+        notify.send_email(user_email, "Reset your DocuSense password",
+                          f"Use this link to choose a new password. It works once, for 30 minutes.\n\n{link}\n\nIf you didn't ask for this, ignore this email. Your password stays the same.")
+    except notify.DeliveryError as exc:
+        log.error("reset email failed error=%s", exc)
+
+
+@router.post("/auth/forgot", dependencies=[Depends(ours)])
+def forgot_password(body: Forgot, request: Request, db: DB, background: BackgroundTasks):
+    """Gives the same answer whether or not the account exists, and sends after replying so timing doesn't tell either."""
+    if not get_settings().email_ready:
+        raise HTTPException(409, "Password reset needs email, which isn't set up on this server yet.")
+    email = body.email.strip().lower()
+    limiter.check(f"forgot:{client_ip(request)}", 10, 3600)
+    limiter.check(f"forgot:{email}", 3, 3600)
+    user = db.scalar(select(User).where(User.email == email))
+    if user:
+        token = secrets.token_urlsafe(32)
+        db.execute(delete(PasswordReset).where(PasswordReset.user_id == user.id))
+        db.add(PasswordReset(token_hash=digest(token), user_id=user.id, expires_at=utcnow() + timedelta(minutes=30)))
+        db.commit()
+        # After "#" the token is never sent to a server, so it can't end up in access logs.
+        background.add_task(_send_reset, email, f"{get_settings().base_url}/reset#{token}")
+    return {"ok": True, "message": "If that address has an account, a reset link is on its way. Check your spam folder too."}
+
+
+class Reset(BaseModel):
+    token: str = Field(min_length=20, max_length=100)
+    password: str = Field(min_length=10, max_length=200)
+
+
+@router.post("/auth/reset", dependencies=[Depends(ours)])
+def reset_password(body: Reset, request: Request, db: DB):
+    limiter.check(f"reset:{client_ip(request)}", 20, 3600)
+    row = db.get(PasswordReset, digest(body.token))
+    used = db.execute(delete(PasswordReset).where(PasswordReset.token_hash == digest(body.token))) if row and row.expires_at > utcnow() else None
+    if used is None or not used.rowcount:
+        raise HTTPException(410, "This link has expired or was already used. Ask for a new one.")
+    user = db.get(User, row.user_id)
+    user.password_hash = hash_password(body.password)
+    db.execute(delete(PasswordReset).where(PasswordReset.user_id == user.id))
+    db.execute(delete(LoginSession).where(LoginSession.user_id == user.id))  # sign out everywhere
+    db.commit()
     return _signed_in(db, user)
 
 
@@ -211,8 +265,7 @@ def list_sources(user: Me, db: DB, kind: str = "", priority: str = "", category:
         if value:
             query = query.where(column == value)
     if q:
-        like = "%" + re.sub(r"([%_\\])", r"\\\1", q) + "%"
-        query = query.where(Source.title.ilike(like, escape="\\") | Source.text.ilike(like, escape="\\") | Source.sender.ilike(like, escape="\\"))
+        query = query.where(Source.id.in_(pipeline.search_ids(db, user.id, q[:100])))
     rows = db.scalars(query.order_by(Source.imported_at.desc()).limit(min(max(limit, 1), 200)))
     return [source_json(s) for s in rows]
 

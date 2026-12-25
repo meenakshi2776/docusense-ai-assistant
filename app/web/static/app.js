@@ -224,6 +224,7 @@ if (authForm) {
     for (const el of $$("[data-signup]")) el.hidden = !signup;
     const label = signup ? "Create account" : "Sign in";
     $("[data-auth-title]").textContent = label; $("[data-auth-submit]").textContent = label;
+    $("[data-forgot]").hidden = signup;
     e.target.textContent = signup ? "I already have an account" : "Create an account";
     authForm.elements.password.autocomplete = signup ? "new-password" : "current-password";
   });
@@ -233,5 +234,26 @@ if (authForm) {
     const body = { email: authForm.elements.email.value, password: authForm.elements.password.value };
     if (signup) Object.assign(body, { name: authForm.elements.name.value, timezone });
     try { await call("POST", signup ? "/api/auth/signup" : "/api/auth/login", body); location.href = "/"; } catch (error) { showError(authForm, error.message); }
+  });
+}
+
+/* Password reset */
+const forgotForm = $("[data-forgot-form]"), resetForm = $("[data-reset-form]");
+forgotForm?.addEventListener("submit", async (event) => {
+  event.preventDefault();
+  showError(forgotForm, "");
+  const button = $("button", forgotForm), note = $(".notice", forgotForm);
+  button.disabled = true;
+  try { const data = await call("POST", "/api/auth/forgot", { email: forgotForm.elements.email.value }); note.textContent = data.message; note.hidden = false; }
+  catch (error) { showError(forgotForm, error.message); button.disabled = false; }
+});
+if (resetForm) {
+  const token = location.hash.slice(1);
+  history.replaceState(null, "", "/reset"); // keep the token out of history and screenshots
+  if (!token) showError(resetForm, "This page needs the link from your email. Open that link again, or ask for a new one.");
+  resetForm.addEventListener("submit", async (event) => {
+    event.preventDefault();
+    showError(resetForm, "");
+    try { await call("POST", "/api/auth/reset", { token, password: resetForm.elements.password.value }); location.href = "/"; } catch (error) { showError(resetForm, error.message); }
   });
 }

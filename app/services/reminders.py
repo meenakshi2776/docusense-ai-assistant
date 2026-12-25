@@ -8,7 +8,7 @@ from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 
 from ..db import utcnow
-from ..models import ActionItem, Digest, LoginSession, Notification, Reminder, User
+from ..models import ActionItem, Digest, LoginSession, Notification, PasswordReset, Reminder, User
 from . import notify
 
 log = logging.getLogger("docusense.reminders")
@@ -112,6 +112,7 @@ def run_due(db: Session, now: datetime | None = None) -> dict:
     done["sent"], done["failed"] = sent, failed
     done["cleaned"] = db.execute(delete(User).where(User.is_guest.is_(True), User.expires_at < now)).rowcount
     db.execute(delete(LoginSession).where(LoginSession.expires_at < now))
+    db.execute(delete(PasswordReset).where(PasswordReset.expires_at < now))
     db.execute(delete(Notification).where(Notification.created_at < now - timedelta(days=180)))
     db.commit()
     return done

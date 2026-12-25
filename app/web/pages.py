@@ -17,7 +17,7 @@ from ..db import get_db, utcnow
 from ..models import ActionItem, ExtractedInfo, LoginSession, Notification, ProcessingEvent, Reminder, Source, User
 from ..nlp.classify import CATEGORIES
 from ..security import current_session
-from ..services import calendar, digest, gmail, notify
+from ..services import calendar, digest, gmail, notify, pipeline
 from ..services.reminders import OPEN, describe_due
 
 router = APIRouter(include_in_schema=False)
@@ -90,6 +90,16 @@ def login(request: Request, session: Annotated[LoginSession | None, Depends(curr
     return templates.TemplateResponse(request, "login.html", {"cfg": get_settings()})
 
 
+@router.get("/forgot", response_class=HTMLResponse)
+def forgot(request: Request):
+    return templates.TemplateResponse(request, "forgot.html", {"cfg": get_settings()})
+
+
+@router.get("/reset", response_class=HTMLResponse)
+def reset(request: Request):
+    return templates.TemplateResponse(request, "reset.html", {})
+
+
 @router.get("/privacy", response_class=HTMLResponse)
 def privacy(request: Request):
     return templates.TemplateResponse(request, "privacy.html", {"cfg": get_settings()})
@@ -133,10 +143,7 @@ def inbox(request: Request, here: Here, db: DB, kind: str = "", priority: str = 
     if since in ("1", "7", "30"):
         query = query.where(Source.imported_at >= utcnow() - timedelta(days=int(since)))
     if q:
-        import re
-
-        like = "%" + re.sub(r"([%_\\])", r"\\\1", q[:100]) + "%"
-        query = query.where(Source.title.ilike(like, escape="\\") | Source.text.ilike(like, escape="\\") | Source.sender.ilike(like, escape="\\"))
+        query = query.where(Source.id.in_(pipeline.search_ids(db, here.user.id, q[:100])))
     rows = db.scalars(query.order_by(Source.imported_at.desc()).limit(200)).all()
     dates: dict[str, list] = {}
     actions: dict[str, int] = {}

@@ -8,6 +8,10 @@ from app.db import Base, make_engine
 def render_item(type_, obj, autogen_context):
     if type_ == "type" and type(obj).__name__ == "UTCDateTime":
         return "sa.DateTime(timezone=True)"
+    if type_ == "type" and type(obj).__name__ in ("EncryptedText", "EncryptedJSON"):
+        return "sa.Text()"
+    if type_ == "type" and type(obj).__name__ == "EncryptedBytes":
+        return "sa.LargeBinary()"
     return False
 
 

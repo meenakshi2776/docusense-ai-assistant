@@ -99,7 +99,7 @@ def create_app() -> FastAPI:
         first = exc.errors()[0]
         field = str(first["loc"][-1]).replace("_", " ")
         message = first["msg"].removeprefix("Value error, ")
-        if first["type"] == "string_too_short" and field == "password" or field == "new":
+        if first["type"] == "string_too_short" and field in ("password", "new"):
             message = "Use a password of at least 10 characters."
         elif first["type"] != "value_error":
             message = f"Check the {field}: {message[0].lower() + message[1:]}."

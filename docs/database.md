@@ -23,6 +23,7 @@ erDiagram
 | Table | Holds |
 | --- | --- |
 | `users` | Account or guest workspace, preferences, notification channels |
+| `password_resets` | Hash of a one-time reset link and its expiry |
 | `login_sessions` | Hash of the session token, CSRF token, expiry |
 | `sources` | One inbox entry of any kind: title, sender, text, summary, category, priority, status |
 | `documents` | File name, type, size, page counts and the original bytes (optional) |
@@ -37,6 +38,8 @@ erDiagram
 | `digests` | One per user per day |
 
 Identifiers are random. Times are stored in UTC and shown in the user's time zone. A date without a time is stored as 23:59 local with `due_has_time = false`.
+
+**Encryption.** Columns that hold user content use the types in `app/crypto.py`, which encrypt on write and decrypt on read. The database therefore can't search text, so inbox search decrypts and compares in the app. That is fast enough for the 500-item limit.
 
 **Deletion.** Foreign keys cascade: deleting a source removes its file, facts, tasks, reminders and passages. Deleting a user removes every row they own. Tests check each table.
 

@@ -9,13 +9,13 @@ from sqlalchemy import (
     ForeignKey,
     Index,
     Integer,
-    LargeBinary,
     String,
     Text,
     UniqueConstraint,
 )
 from sqlalchemy.orm import Mapped, deferred, mapped_column, relationship
 
+from .crypto import EncryptedBytes, EncryptedJSON, EncryptedText
 from .db import Base, UTCDateTime, utcnow
 
 PRIORITIES = ["critical", "high", "normal", "info"]
@@ -80,6 +80,14 @@ class LoginSession(Base):
     user: Mapped[User] = relationship()
 
 
+class PasswordReset(Base):
+    """One-time reset link. Only a hash of the token is stored."""
+    __tablename__ = "password_resets"
+    token_hash: Mapped[str] = mapped_column(String(64), primary_key=True)
+    user_id: Mapped[str] = owner()
+    expires_at: Mapped[datetime] = mapped_column(UTCDateTime)
+
+
 class Source(Base):
     """One entry in the unified inbox: a document, a chat export, an email or pasted text."""
     __tablename__ = "sources"
@@ -88,24 +96,24 @@ class Source(Base):
     user_id: Mapped[str] = owner()
     kind: Mapped[str] = mapped_column(String(12))  # document | whatsapp | email | text
     origin: Mapped[str] = mapped_column(String(12), default="upload")  # upload | paste | gmail
-    title: Mapped[str] = mapped_column(String(300))
-    sender: Mapped[str | None] = mapped_column(String(300))
+    title: Mapped[str] = mapped_column(EncryptedText("sources.title"))
+    sender: Mapped[str | None] = mapped_column(EncryptedText("sources.sender"))
     received_at: Mapped[datetime | None] = mapped_column(UTCDateTime)
     imported_at: Mapped[datetime] = mapped_column(UTCDateTime, default=utcnow, index=True)
     sha256: Mapped[str] = mapped_column(String(64))
     text_sha256: Mapped[str | None] = mapped_column(String(64), index=True)
-    text: Mapped[str] = deferred(mapped_column(Text, default=""))
+    text: Mapped[str] = deferred(mapped_column(EncryptedText("sources.text"), default=""))
     category: Mapped[str | None] = mapped_column(String(20))
     category_confidence: Mapped[float | None] = mapped_column(Float)
-    summary: Mapped[str] = mapped_column(Text, default="")
-    keywords: Mapped[list] = mapped_column(JSON, default=list)
+    summary: Mapped[str] = mapped_column(EncryptedText("sources.summary"), default="")
+    keywords: Mapped[list] = mapped_column(EncryptedJSON("sources.keywords"), default=list)
     priority: Mapped[str] = mapped_column(String(10), default="info")
     priority_score: Mapped[int] = mapped_column(Integer, default=0)
-    priority_reasons: Mapped[list] = mapped_column(JSON, default=list)
+    priority_reasons: Mapped[list] = mapped_column(EncryptedJSON("sources.priority_reasons"), default=list)
     priority_manual: Mapped[bool] = mapped_column(Boolean, default=False)
     status: Mapped[str] = mapped_column(String(12), default="queued")  # queued | processing | ready | failed
     error: Mapped[str | None] = mapped_column(String(500))
-    notes: Mapped[list] = mapped_column(JSON, default=list)
+    notes: Mapped[list] = mapped_column(EncryptedJSON("sources.notes"), default=list)
     is_read: Mapped[bool] = mapped_column(Boolean, default=False)
     similar_to: Mapped[str | None] = mapped_column(String(32))
 
@@ -120,12 +128,12 @@ class Document(Base):
     id: Mapped[str] = pk()
     user_id: Mapped[str] = owner()
     source_id: Mapped[str] = mapped_column(ForeignKey("sources.id", ondelete="CASCADE"), unique=True)
-    filename: Mapped[str] = mapped_column(String(255))
+    filename: Mapped[str] = mapped_column(EncryptedText("documents.filename"))
     media_type: Mapped[str] = mapped_column(String(100))
     size_bytes: Mapped[int] = mapped_column(Integer)
     page_count: Mapped[int | None] = mapped_column(Integer)
     ocr_pages: Mapped[int] = mapped_column(Integer, default=0)
-    content: Mapped[bytes | None] = deferred(mapped_column(LargeBinary))
+    content: Mapped[bytes | None] = deferred(mapped_column(EncryptedBytes("documents.content")))
     source: Mapped[Source] = relationship(back_populates="document")
 
 
@@ -134,7 +142,7 @@ class Conversation(Base):
     id: Mapped[str] = pk()
     user_id: Mapped[str] = owner()
     source_id: Mapped[str] = mapped_column(ForeignKey("sources.id", ondelete="CASCADE"), unique=True)
-    participants: Mapped[list] = mapped_column(JSON, default=list)
+    participants: Mapped[list] = mapped_column(EncryptedJSON("conversations.participants"), default=list)
     message_count: Mapped[int] = mapped_column(Integer, default=0)
     first_at: Mapped[datetime | None] = mapped_column(UTCDateTime)
     last_at: Mapped[datetime | None] = mapped_column(UTCDateTime)
@@ -148,11 +156,11 @@ class Message(Base):
     source_id: Mapped[str] = source_fk()
     conversation_id: Mapped[str | None] = mapped_column(ForeignKey("conversations.id", ondelete="CASCADE"), index=True)
     position: Mapped[int] = mapped_column(Integer, default=0)
-    sender: Mapped[str | None] = mapped_column(String(300))
-    recipients: Mapped[str | None] = mapped_column(Text)
-    subject: Mapped[str | None] = mapped_column(String(500))
+    sender: Mapped[str | None] = mapped_column(EncryptedText("messages.sender"))
+    recipients: Mapped[str | None] = mapped_column(EncryptedText("messages.recipients"))
+    subject: Mapped[str | None] = mapped_column(EncryptedText("messages.subject"))
     sent_at: Mapped[datetime | None] = mapped_column(UTCDateTime)
-    body: Mapped[str] = mapped_column(Text)
+    body: Mapped[str] = mapped_column(EncryptedText("messages.body"))
     char_start: Mapped[int] = mapped_column(Integer, default=0)
     external_id: Mapped[str | None] = mapped_column(String(300), index=True)
 
@@ -164,18 +172,18 @@ class ExtractedInfo(Base):
     user_id: Mapped[str] = owner()
     source_id: Mapped[str] = source_fk()
     kind: Mapped[str] = mapped_column(String(20))
-    label: Mapped[str] = mapped_column(String(200), default="")
-    value: Mapped[str] = mapped_column(Text)
+    label: Mapped[str] = mapped_column(EncryptedText("extracted_info.label"), default="")
+    value: Mapped[str] = mapped_column(EncryptedText("extracted_info.value"))
     when_at: Mapped[datetime | None] = mapped_column(UTCDateTime, index=True)
     has_time: Mapped[bool] = mapped_column(Boolean, default=False)
     needs_confirmation: Mapped[bool] = mapped_column(Boolean, default=False)
-    note: Mapped[str | None] = mapped_column(String(300))
+    note: Mapped[str | None] = mapped_column(EncryptedText("extracted_info.note"))
     method: Mapped[str] = mapped_column(String(20), default="rule")  # rule | spacy | user
-    excerpt: Mapped[str] = mapped_column(Text, default="")
+    excerpt: Mapped[str] = mapped_column(EncryptedText("extracted_info.excerpt"), default="")
     char_start: Mapped[int] = mapped_column(Integer, default=0)
     char_end: Mapped[int] = mapped_column(Integer, default=0)
     page: Mapped[int | None] = mapped_column(Integer)
-    sender: Mapped[str | None] = mapped_column(String(300))
+    sender: Mapped[str | None] = mapped_column(EncryptedText("extracted_info.sender"))
     created_at: Mapped[datetime] = mapped_column(UTCDateTime, default=utcnow)
     source: Mapped[Source] = relationship(back_populates="facts")
 
@@ -187,19 +195,19 @@ class ActionItem(Base):
     source_id: Mapped[str | None] = source_fk(nullable=True)
     info_id: Mapped[str | None] = mapped_column(ForeignKey("extracted_info.id", ondelete="SET NULL"))
     kind: Mapped[str] = mapped_column(String(12), default="task")  # task | event | payment
-    title: Mapped[str] = mapped_column(String(300))
-    description: Mapped[str] = mapped_column(Text, default="")
+    title: Mapped[str] = mapped_column(EncryptedText("action_items.title"))
+    description: Mapped[str] = mapped_column(EncryptedText("action_items.description"), default="")
     due_at: Mapped[datetime | None] = mapped_column(UTCDateTime, index=True)
     due_has_time: Mapped[bool] = mapped_column(Boolean, default=False)
     needs_confirmation: Mapped[bool] = mapped_column(Boolean, default=False)
-    note: Mapped[str | None] = mapped_column(String(300))
+    note: Mapped[str | None] = mapped_column(EncryptedText("action_items.note"))
     priority: Mapped[str] = mapped_column(String(10), default="normal")
     priority_score: Mapped[int] = mapped_column(Integer, default=0)
-    priority_reasons: Mapped[list] = mapped_column(JSON, default=list)
+    priority_reasons: Mapped[list] = mapped_column(EncryptedJSON("action_items.priority_reasons"), default=list)
     priority_factors: Mapped[dict] = mapped_column(JSON, default=dict)
     priority_manual: Mapped[bool] = mapped_column(Boolean, default=False)
     status: Mapped[str] = mapped_column(String(12), default="pending", index=True)
-    excerpt: Mapped[str] = mapped_column(Text, default="")
+    excerpt: Mapped[str] = mapped_column(EncryptedText("action_items.excerpt"), default="")
     reminder_offsets: Mapped[list | None] = mapped_column(JSON)
     overdue_notified: Mapped[bool] = mapped_column(Boolean, default=False)
     created_at: Mapped[datetime] = mapped_column(UTCDateTime, default=utcnow)
@@ -231,8 +239,8 @@ class Notification(Base):
     task_id: Mapped[str | None] = mapped_column(ForeignKey("action_items.id", ondelete="SET NULL"))
     kind: Mapped[str] = mapped_column(String(10))  # reminder | overdue | digest | test
     channel: Mapped[str] = mapped_column(String(10))  # in_app | email | whatsapp
-    title: Mapped[str] = mapped_column(String(300))
-    body: Mapped[str] = mapped_column(Text, default="")
+    title: Mapped[str] = mapped_column(EncryptedText("notifications.title"))
+    body: Mapped[str] = mapped_column(EncryptedText("notifications.body"), default="")
     status: Mapped[str] = mapped_column(String(10), default="queued")  # queued | sending | accepted | delivered | failed
     attempts: Mapped[int] = mapped_column(Integer, default=0)
     next_attempt_at: Mapped[datetime | None] = mapped_column(UTCDateTime, index=True)
@@ -277,10 +285,10 @@ class Chunk(Base):
     user_id: Mapped[str] = owner()
     source_id: Mapped[str] = source_fk()
     position: Mapped[int] = mapped_column(Integer)
-    text: Mapped[str] = mapped_column(Text)
+    text: Mapped[str] = mapped_column(EncryptedText("chunks.text"))
     char_start: Mapped[int] = mapped_column(Integer)
     page: Mapped[int | None] = mapped_column(Integer)
-    embedding: Mapped[bytes] = mapped_column(LargeBinary)
+    embedding: Mapped[bytes] = mapped_column(EncryptedBytes("chunks.embedding"))
 
 
 class Digest(Base):
@@ -289,5 +297,5 @@ class Digest(Base):
     id: Mapped[str] = pk()
     user_id: Mapped[str] = owner()
     local_date: Mapped[str] = mapped_column(String(10))
-    content: Mapped[dict] = mapped_column(JSON)
+    content: Mapped[dict] = mapped_column(EncryptedJSON("digests.content"))
     created_at: Mapped[datetime] = mapped_column(UTCDateTime, default=utcnow)

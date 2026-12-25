@@ -8,7 +8,9 @@ Status: SMTP tested against a local mail server. Brevo tested against a simulate
 
 **SMTP** (local use, or a host that allows it): set `EMAIL_PROVIDER=smtp`, `EMAIL_FROM`, `SMTP_HOST`, `SMTP_PORT`, `SMTP_USERNAME`, `SMTP_PASSWORD`. For a Gmail address, use `smtp.gmail.com`, port 587 and an [app password](https://support.google.com/accounts/answer/185833), never the account password.
 
-**Brevo** (hosts that block SMTP, including Render's free plan): create an account at brevo.com, verify your sender address, create an API key, then set `EMAIL_PROVIDER=brevo`, `EMAIL_FROM` and `BREVO_API_KEY`.
+**Brevo** (hosts that block SMTP, including Render's free plan): create an account at brevo.com, verify your sender address, create an API key, then set `EMAIL_PROVIDER=brevo`, `EMAIL_FROM` and `BREVO_API_KEY`. If the sender is a free address such as Gmail, Brevo replaces it with one of its own, so messages may look unfamiliar or land in spam. A domain you own avoids that.
+
+The same provider sends password reset links.
 
 Users confirm their address with a six-digit code before anything else is sent to it. A message is recorded as *accepted* only after the provider takes it. DocuSense does not say "delivered", because a mail server accepting a message doesn't prove it reached the inbox. Failures are retried after 5 and 30 minutes, then shown with the reason.
 

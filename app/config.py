@@ -13,6 +13,7 @@ class Settings(BaseSettings):
 
     environment: str = "development"
     secret_key: str = "dev-only-secret-change-me"
+    data_key: str = ""  # encrypts stored content; SECRET_KEY is used if empty
     base_url: str = ""
     render_external_url: str = ""  # set by Render
     database_url: str = f"sqlite:///{ROOT / 'docusense.db'}"
@@ -81,6 +82,10 @@ class Settings(BaseSettings):
             if value.startswith(prefix):
                 return "postgresql+psycopg://" + value[len(prefix):]
         return value
+
+    @property
+    def data_secret(self) -> str:
+        return self.data_key or self.secret_key
 
     @property
     def production(self) -> bool:
