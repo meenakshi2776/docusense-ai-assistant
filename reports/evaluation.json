@@ -1,0 +1,134 @@
+{
+  "split": "test",
+  "documents": 22,
+  "extraction": {
+    "deadlines": {
+      "precision": 1.0,
+      "recall": 1.0,
+      "f1": 1.0,
+      "tp": 13,
+      "fp": 0,
+      "fn": 0
+    },
+    "events": {
+      "precision": 1.0,
+      "recall": 0.917,
+      "f1": 0.957,
+      "tp": 11,
+      "fp": 0,
+      "fn": 1
+    },
+    "event_times": {
+      "precision": 1.0,
+      "recall": 1.0,
+      "f1": 1.0,
+      "tp": 8,
+      "fp": 0,
+      "fn": 0
+    },
+    "amounts": {
+      "precision": 1.0,
+      "recall": 1.0,
+      "f1": 1.0,
+      "tp": 9,
+      "fp": 0,
+      "fn": 0
+    },
+    "confirm": {
+      "precision": 1.0,
+      "recall": 1.0,
+      "f1": 1.0,
+      "tp": 1,
+      "fp": 0,
+      "fn": 0
+    },
+    "required_documents": {
+      "precision": 1.0,
+      "recall": 0.5,
+      "f1": 0.667,
+      "tp": 3,
+      "fp": 0,
+      "fn": 3
+    }
+  },
+  "extraction_baseline_dateparser": {
+    "deadlines": {
+      "precision": 0.571,
+      "recall": 0.615,
+      "f1": 0.593,
+      "tp": 8,
+      "fp": 6,
+      "fn": 5
+    },
+    "events": {
+      "precision": 0.346,
+      "recall": 0.75,
+      "f1": 0.474,
+      "tp": 9,
+      "fp": 17,
+      "fn": 3
+    }
+  },
+  "classification": {
+    "minilm_logreg": {
+      "accuracy": 0.727,
+      "macro_f1": 0.732
+    },
+    "keyword_baseline": {
+      "accuracy": 0.5,
+      "macro_f1": 0.451
+    }
+  },
+  "priority": {
+    "score": {
+      "accuracy": 0.955,
+      "macro_f1": 0.967,
+      "within_one_level": 1
+    },
+    "keyword_baseline": {
+      "accuracy": 0.227,
+      "macro_f1": 0.093,
+      "within_one_level": 0.591
+    }
+  },
+  "retrieval": {
+    "passages": 22,
+    "questions": 22,
+    "bm25": {
+      "recall_at_1": 1,
+      "recall_at_3": 1,
+      "mrr": 1.0
+    },
+    "dense": {
+      "recall_at_1": 1,
+      "recall_at_3": 1,
+      "mrr": 1.0
+    },
+    "hybrid": {
+      "recall_at_1": 1,
+      "recall_at_3": 1,
+      "mrr": 1.0
+    }
+  },
+  "answers": {
+    "answerable": 22,
+    "correct": 17,
+    "accuracy": 0.773,
+    "unanswerable": 5,
+    "correctly_refused": 3
+  },
+  "summary_long_notices": {
+    "ours": {
+      "key_fact_coverage": 0.778,
+      "length_ratio": 0.205
+    },
+    "lead": {
+      "key_fact_coverage": 0.0,
+      "length_ratio": 0.283
+    }
+  },
+  "processing_ms_per_document": {
+    "median": 5,
+    "max": 11
+  }
+}

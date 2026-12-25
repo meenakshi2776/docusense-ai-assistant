@@ -1,0 +1,18 @@
+{
+  "rows": 112,
+  "folds": 5,
+  "results": {
+    "keyword rules": {
+      "accuracy": 0.777,
+      "macro_f1": 0.782
+    },
+    "TF-IDF + logistic regression": {
+      "accuracy": 0.58,
+      "macro_f1": 0.581
+    },
+    "MiniLM + logistic regression": {
+      "accuracy": 0.875,
+      "macro_f1": 0.875
+    }
+  }
+}
