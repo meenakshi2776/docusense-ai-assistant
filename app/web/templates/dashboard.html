@@ -1,0 +1,54 @@
+{% extends "base.html" %}{% import "_macros.html" as m %}
+{% block title %}Dashboard{% endblock %}
+{% block main %}
+<h1>{{ now.strftime('%A') }}, {{ now.day }} {{ now.strftime('%B') }}</h1>
+{% if not total %}
+<p class="lede">Nothing here yet. Add something you'd rather not read twice, and its dates and tasks will show up on this page.</p>
+<ul class="starts">
+  <li><a href="/documents">Add a document</a><span>A notice, bill, offer letter or a photo of one</span></li>
+  <li><a href="/whatsapp">Add a WhatsApp chat</a><span>The .txt file from “Export chat”</span></li>
+  <li><a href="/email">Add an email</a><span>An .eml file, or paste the text</span></li>
+</ul>
+{% else %}
+{% set o = groups.overdue|length %}{% set t = groups.today|length %}{% set s = groups.soon|length %}
+<p class="lede">{% if o or t %}{% if o %}{{ o }} overdue{% endif %}{% if o and t %} and {% endif %}{% if t %}{{ t }} for today{% endif %}.{% else %}Nothing is due today.{% endif %}{% if s %} {{ s }} more due in the next 7 days.{% endif %}</p>
+
+<section aria-label="Next 14 days">
+  <ol class="days">
+    {% for d in strip %}
+    <li class="{{ 'has level-' ~ d.level if d.level }}{{ ' week' if d.date.weekday() == 0 and not loop.first }}">
+      <span class="wd">{{ d.date.strftime('%a') }}</span><span class="dn">{{ d.date.day }}</span>
+      {% if d['items'] %}<a href="#task-{{ d['items'][0].id }}" title="{{ d['items']|map(attribute='title')|join('; ') }}">{{ d['items']|length }}<span class="sr"> due {{ d.date.strftime('%d %B') }}</span></a>{% endif %}
+    </li>
+    {% endfor %}
+  </ol>
+</section>
+
+<div class="columns">
+<div>
+  {% for key, name in [('overdue', 'Overdue'), ('today', 'Today'), ('confirm', 'Dates to confirm'), ('soon', 'Due in the next 7 days')] %}
+  {% if groups[key] %}
+  <section><h2>{{ name }}</h2><ul class="tasks">{% for t in groups[key] %}{{ m.task_row(t, due, priorities, day, local) }}{% endfor %}</ul></section>
+  {% endif %}
+  {% endfor %}
+  {% if not (groups.overdue or groups.today or groups.confirm or groups.soon) %}
+  <section><h2>This week</h2><p>Nothing is due in the next 7 days.</p></section>
+  {% endif %}
+  {% set rest = groups.events + groups.later + groups.undated %}
+  {% if rest %}<section><h2>After that</h2><ul class="tasks">{% for t in rest[:6] %}{{ m.task_row(t, due, priorities, day, local) }}{% endfor %}</ul>
+  {% if rest|length > 6 %}<p><a href="/tasks">See all {{ rest|length }}</a></p>{% endif %}</section>{% endif %}
+</div>
+<aside>
+  {% if critical %}
+  <section><h2>Critical</h2><ul class="plain-list">{% for t in critical %}<li><a href="#task-{{ t.id }}">{{ t.title }}</a><span>{{ due(t)[0]|upper }}{{ due(t)[1:] }}</span></li>{% endfor %}</ul></section>
+  {% endif %}
+  {% for name, rows in [('Interviews and exams', interviews), ('Meetings and events', meetings), ('Payments', payments)] %}
+  {% if rows %}<section><h2>{{ name }}</h2><ul class="plain-list">{% for t in rows %}<li><a href="{{ '/item/' ~ t.source_id if t.source_id else '#task-' ~ t.id }}">{{ t.title }}</a><span>{{ due(t)[0]|upper }}{{ due(t)[1:] }}</span></li>{% endfor %}</ul></section>{% endif %}
+  {% endfor %}
+  {% if unread_items %}<section><h2>Important and unread</h2><ul class="plain-list">{% for s in unread_items %}<li><a href="/item/{{ s.id }}">{{ s.title }}</a><span>{{ kinds[s.kind] }}</span></li>{% endfor %}</ul></section>{% endif %}
+  {% if recent_docs %}<section><h2>Recent summaries</h2><ul class="plain-list">{% for s in recent_docs %}<li><a href="/item/{{ s.id }}">{{ s.title }}</a><p>{{ s.summary|truncate(180) }}</p></li>{% endfor %}</ul></section>{% endif %}
+  {% if recent_chats %}<section><h2>Recent chats</h2><ul class="plain-list">{% for s in recent_chats %}<li><a href="/item/{{ s.id }}">{{ s.title }}</a><p>{{ s.summary|truncate(180) }}</p></li>{% endfor %}</ul></section>{% endif %}
+</aside>
+</div>
+{% endif %}
+{% endblock %}

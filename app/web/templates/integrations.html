@@ -1,0 +1,38 @@
+{% extends "base.html" %}
+{% block title %}Integrations{% endblock %}
+{% block main %}
+<h1>Integrations</h1>
+{% if result %}<p class="notice">{{ result }}</p>{% endif %}
+<section class="integration"><div class="title-row"><h2>Gmail</h2><span class="state">{% if gmail %}{{ {'connected': 'Connected', 'expired': 'Access expired', 'error': 'Error'}[gmail.status] }}{% else %}{{ 'Not connected' if cfg.gmail_ready else 'Not set up on this server' }}{% endif %}</span></div>
+  <p>Imports messages that match a search you type, when you press Import. DocuSense asks Google for read-only access, never sees your password, and can't send, change or delete email.</p>
+  {% if gmail %}
+  <p class="quiet">{{ gmail.account or '' }}{% if gmail.last_sync_at %}, last import {{ day(gmail.last_sync_at, true) }}{% endif %}</p>
+  {% if gmail.last_error %}<p class="problem">{{ gmail.last_error }}</p>{% endif %}
+  <div class="actions">{% if gmail.status == 'connected' %}<a class="button" href="/email">Import messages</a>{% else %}<form method="post" action="/integrations/gmail/connect"><input type="hidden" name="csrf" value="{{ csrf }}"><button>Connect again</button></form>{% endif %}
+  <button type="button" class="plain" data-api="DELETE /api/integrations/gmail" data-then="reload" data-confirm="Disconnect Gmail? Imported emails stay in your inbox.">Disconnect</button>
+  <button type="button" class="plain" data-api="DELETE /api/integrations/gmail?delete_imported=true" data-then="reload" data-confirm="Disconnect Gmail and delete every email imported from it?">Disconnect and delete imported email</button></div>
+  {% elif cfg.gmail_ready and user.is_guest %}<p>Create an account to connect Gmail.</p>
+  {% elif cfg.gmail_ready %}<form method="post" action="/integrations/gmail/connect"><input type="hidden" name="csrf" value="{{ csrf }}"><button>Connect Gmail</button></form>
+  {% else %}<details><summary>How to set this up</summary><ol class="steps"><li>In Google Cloud Console, create a project and enable the Gmail API.</li><li>Set up the OAuth consent screen and add yourself as a test user.</li><li>Create an OAuth client of type Web application with this redirect address: <code>{{ redirect_uri }}</code></li><li>Set <code>GOOGLE_CLIENT_ID</code> and <code>GOOGLE_CLIENT_SECRET</code> on the server and restart it.</li></ol></details>{% endif %}
+</section>
+<section class="integration"><div class="title-row"><h2>Calendar</h2><span class="state">{{ 'Link active' if feed else 'Off' }}</span></div>
+  <p>Gives Google Calendar, Outlook or Apple Calendar a private link to your confirmed dates. Anyone who has the link can see those task titles, so treat it like a password.</p>
+  {% if feed %}<label>Calendar link <input readonly value="{{ feed }}" data-select></label><div class="actions"><button type="button" class="plain" data-api="POST /api/integrations/calendar" data-then="reload" data-confirm="Make a new link? The current one stops working.">Replace link</button><button type="button" class="plain" data-api="DELETE /api/integrations/calendar" data-then="reload">Turn off</button></div>
+  <p class="quiet">In Google Calendar: Other calendars, then From URL. Calendar apps refresh subscriptions on their own schedule, often only a few times a day.</p>
+  {% else %}<button type="button" data-api="POST /api/integrations/calendar" data-then="reload">Create a calendar link</button>{% endif %}
+</section>
+<section class="integration"><div class="title-row"><h2>Email notifications</h2><span class="state">{{ 'On' if ready.email else 'Not set up on this server' if not cfg.email_ready else 'Off' }}</span></div>
+  {% if ready.email %}<p>Reminders go to {{ user.notify_email }}.</p><div class="actions"><button type="button" class="plain" data-api="POST /api/notifications/test-email" data-then="toast">Send a test email</button><button type="button" class="plain" data-api="DELETE /api/settings/email" data-then="reload">Turn off</button></div>
+  {% elif cfg.email_ready %}<p>Reminders and digests can go to your inbox after you confirm the address.</p>
+  <form data-api="POST /api/settings/email" data-then="{{ 'reload' }}"><label>Email address <input type="email" name="email" required value="{{ user.notify_email or user.email or '' }}"></label><p class="form-error" hidden></p><button type="submit">{{ 'Send a new code' if user.verify_code_hash else 'Send me a code' }}</button></form>
+  {% if user.verify_code_hash %}<form data-api="POST /api/settings/email/confirm" data-then="reload"><label>Code sent to {{ user.notify_email }} <input name="code" inputmode="numeric" autocomplete="one-time-code" pattern="\s*[0-9]{6}\s*" required></label><p class="form-error" hidden></p><button type="submit">Confirm address</button></form>{% endif %}
+  {% else %}<p>Reminders work inside the app. To send them by email, whoever runs this server needs to add an email provider.</p><details><summary>How to set this up</summary><p>Set <code>EMAIL_PROVIDER</code> to <code>smtp</code> or <code>brevo</code>, set <code>EMAIL_FROM</code>, add that provider's settings from <code>.env.example</code>, and restart the server.</p></details>{% endif %}
+</section>
+<section class="integration"><div class="title-row"><h2>WhatsApp notifications</h2><span class="state">{{ 'On' if ready.whatsapp else 'Not set up on this server' if not cfg.whatsapp_ready else 'Off' }}</span></div>
+  <p>Sends reminders from a business number through the official WhatsApp Business Platform. It can't read your chats or send from your personal account.</p>
+  {% if ready.whatsapp %}<p>Messages go to {{ user.whatsapp_number }}.</p><button type="button" class="plain" data-api="DELETE /api/integrations/whatsapp" data-then="reload">Stop WhatsApp messages</button>
+  {% elif cfg.whatsapp_ready and not user.is_guest %}<form data-api="POST /api/integrations/whatsapp" data-then="reload"><label>Number with country code <input name="number" required pattern="\+[0-9]{8,15}" placeholder="+91"></label><label class="check"><input type="checkbox" name="consent" required> I agree to get reminders on WhatsApp at this number. I can stop them here at any time.</label><p class="form-error" hidden></p><button type="submit">Turn on</button></form>
+  {% elif cfg.whatsapp_ready %}<p>Create an account to use this.</p>
+  {% else %}<details><summary>How to set this up</summary><ol class="steps"><li>Create a Meta business app with WhatsApp and register a sending number.</li><li>Have a utility message template with one body variable approved.</li><li>Set the <code>WHATSAPP_</code> values from <code>.env.example</code> and point the webhook at <code>{{ cfg.base_url.rstrip('/') }}/webhooks/whatsapp</code>.</li></ol><p>Meta charges for some messages. Check its current prices first.</p></details>{% endif %}
+</section>
+{% endblock %}

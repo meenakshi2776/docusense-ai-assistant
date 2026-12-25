@@ -1,0 +1,16 @@
+{% extends "base.html" %}
+{% block title %}Ask your documents{% endblock %}
+{% block main %}
+<h1>Ask your documents</h1>
+{% if sources %}
+<p class="lede">Answers are taken from what you imported, with the source shown. If it isn't there, you'll be told so.</p>
+<form class="ask" data-ask>
+  <label for="question">Question</label><input id="question" name="question" required minlength="3" maxlength="500" autocomplete="off">
+  <label>Look in <select name="source_id"><option value="">Everything</option>{% for id, title in sources %}<option value="{{ id }}">{{ title|truncate(70) }}</option>{% endfor %}</select></label>
+  <button type="submit">Ask</button>
+</form>
+<p class="suggest">Try: {% for q in ['What is the application deadline?', 'What documents should I carry?', 'When is the interview?', 'How much do I have to pay?', 'What do I need to complete?'] %}<button type="button" class="link" data-question="{{ q }}">{{ q }}</button> {% endfor %}</p>
+<div class="answers" aria-live="polite"></div>
+{% if user.allow_llm and cfg.llm_ready %}<p class="quiet">Matching passages are sent to {{ cfg.llm_model }} to word the answer. You can turn this off in <a href="/settings">Settings</a>.</p>{% endif %}
+{% else %}<p class="empty">There is nothing to ask about yet. Import a <a href="/documents">document</a>, a <a href="/whatsapp">WhatsApp chat</a> or an <a href="/email">email</a> first.</p>{% endif %}
+{% endblock %}

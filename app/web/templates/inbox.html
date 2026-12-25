@@ -1,0 +1,37 @@
+{% extends "base.html" %}{% import "_macros.html" as m %}
+{% block title %}Inbox{% endblock %}
+{% block main %}
+<h1>Inbox</h1>
+<form class="filters" method="get" data-autosubmit>
+  <label class="grow">Search <input type="search" name="q" value="{{ f.q }}" placeholder="Words in a title, sender or text"></label>
+  {% macro pick(name, label, options, all) %}<label>{{ label }} <select name="{{ name }}"><option value="">{{ all }}</option>{% for k, v in options %}<option value="{{ k }}" {{ 'selected' if f[name] == k }}>{{ v }}</option>{% endfor %}</select></label>{% endmacro %}
+  {{ pick('kind', 'Source', kinds.items(), 'Any') }}
+  {{ pick('priority', 'Priority', priorities.items(), 'Any') }}
+  {{ pick('category', 'Category', categories.items(), 'Any') }}
+  {{ pick('since', 'Added', [('1', 'Last 24 hours'), ('7', 'Last 7 days'), ('30', 'Last 30 days')], 'Any time') }}
+  {{ pick('status', 'Status', [('unread', 'Unread'), ('read', 'Read'), ('processing', 'Processing'), ('failed', 'Failed')], 'Any') }}
+  <button type="submit" class="plain">Search</button>
+</form>
+{% if rows %}
+<ul class="inbox">
+  {% for s in rows %}
+  <li class="{{ '' if s.is_read else 'unread' }}" {% if s.status in ('queued', 'processing') %}data-pending="{{ s.id }}"{% endif %}>
+    <div class="who"><strong>{{ kinds[s.kind] }}</strong>{% if s.sender or not s.document %}<span>{{ s.sender or 'Pasted by you' }}</span>{% elif s.document.filename != s.title %}<span>{{ s.document.filename }}</span>{% endif %}<span>{{ 'Received ' ~ day(s.received_at) if s.received_at and s.kind != 'document' else 'Added ' ~ day(s.imported_at) }}</span></div>
+    <div class="what">
+      <a class="row-title" href="/item/{{ s.id }}">{% if not s.is_read %}<span class="sr">Unread: </span>{% endif %}{{ s.title }}</a>
+      {% if s.status in ('queued', 'processing') %}<p class="working">Reading and analysing…</p>
+      {% elif s.status == 'failed' %}<p class="problem">{{ s.error }}</p>
+      {% else %}<p>{{ s.summary }}</p>
+      {% if dates.get(s.id) %}<ul class="due-list">{% for t in dates[s.id] %}<li><mark>{{ due(t)[0]|upper }}{{ due(t)[1:] }}</mark> {{ t.title }}{% if t.needs_confirmation %} (confirm date){% endif %}</li>{% endfor %}</ul>{% endif %}
+      <p class="quiet">{{ categories.get(s.category, '') }}{% if actions.get(s.id) %}, {{ actions[s.id] }} open action{{ 's' if actions[s.id] > 1 }}{% else %}, no action needed{% endif %}</p>{% endif %}
+    </div>
+    {% if s.status == 'ready' %}{{ m.level(s.priority, priorities) }}{% endif %}
+  </li>
+  {% endfor %}
+</ul>
+{% elif total %}
+<p class="empty">Nothing matches these filters. <a href="/inbox">Clear them</a></p>
+{% else %}
+<p class="empty">Everything you import appears here with its summary, dates and priority. Start with a <a href="/documents">document</a>, a <a href="/whatsapp">WhatsApp chat</a> or an <a href="/email">email</a>.</p>
+{% endif %}
+{% endblock %}

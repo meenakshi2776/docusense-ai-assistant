@@ -1,0 +1,25 @@
+{% extends "base.html" %}{% import "_macros.html" as m %}
+{% block title %}Email{% endblock %}
+{% block main %}
+<h1>Add email</h1>
+<form data-paste="email">
+  <h2>Paste an email</h2>
+  <label for="paste">Include the From, Subject and Date lines if you can. The date settles what “tomorrow” means.</label>
+  <textarea id="paste" name="text" rows="9" required minlength="10" placeholder="From:&#10;Subject:&#10;Date:&#10;&#10;Message"></textarea>
+  <p class="form-error" hidden></p>
+  <div class="actions"><button type="submit">Add email</button></div>
+</form>
+<form class="drop" data-upload="email">
+  <label for="files"><strong>Choose .eml files</strong> or drop them here</label>
+  <input id="files" type="file" name="files" multiple required accept=".eml,.txt">
+  <p class="quiet">In Gmail on a computer: open the message, then the three dots, then Download message.</p>
+  <ul class="results" aria-live="polite"></ul>
+</form>
+<section><h2>From Gmail</h2>
+{% if gmail and gmail.status == 'connected' %}
+<form data-api="POST /api/integrations/gmail/sync" data-then="reload"><label>Which messages <input name="query" value="in:inbox newer_than:7d" maxlength="200"></label><label>How many, at most <input name="limit" type="number" min="1" max="25" value="10"></label><button type="submit">Import from Gmail</button></form>
+<p class="quiet">Connected as {{ gmail.account }}. Email is imported only when you press this button.</p>
+{% elif cfg.gmail_ready %}<p><a href="/integrations">Connect Gmail</a> to import messages without downloading them.</p>
+{% else %}<p>Gmail import isn't set up on this server. Pasting and .eml files work without it.</p>{% endif %}</section>
+{{ m.recent(recent, kinds, day, categories) }}
+{% endblock %}

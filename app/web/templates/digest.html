@@ -1,0 +1,22 @@
+{% extends "base.html" %}
+{% block title %}Daily digest{% endblock %}
+{% block main %}
+<h1>Daily digest</h1>
+<div class="columns">
+<div class="digest">
+  {% set ns = namespace(any=false) %}
+  {% for key, name in sections %}{% if d[key] %}{% set ns.any = true %}
+  <section><h2>{{ name }}</h2><ul>{% for i in d[key] %}<li><strong>{{ i.title }}</strong>{% if i.due %} <span class="when">{{ i.due }}</span>{% endif %}{% if i.source %}<br><span class="quiet">{{ i.source }}</span>{% endif %}</li>{% endfor %}</ul>
+  {% if d.counts.get(key, 0) > d[key]|length %}<p><a href="/tasks">and {{ d.counts[key] - d[key]|length }} more</a></p>{% endif %}</section>{% endif %}{% endfor %}
+  {% if d.unread %}{% set ns.any = true %}<section><h2>Important and unread</h2><ul>{% for i in d.unread %}<li><a href="/item/{{ i.id }}">{{ i.title }}</a></li>{% endfor %}</ul></section>{% endif %}
+  {% if not ns.any %}<p class="empty">Nothing is due and nothing is waiting for you.</p>{% endif %}
+</div>
+<aside><section><h2>Delivery</h2>
+<form data-api="PATCH /api/settings" data-then="toast:Digest settings saved.">
+  <label class="check"><input type="checkbox" name="digest_enabled" {{ 'checked' if user.digest_enabled }}> Send me a digest every day</label>
+  <label>At <input type="time" name="digest_time" value="{{ user.digest_time }}" required></label>
+  <label>By <select name="digest_channel"><option value="in_app">In the app</option>{% for c, name in [('email', 'Email'), ('whatsapp', 'WhatsApp')] %}<option value="{{ c }}" {{ 'selected' if user.digest_channel == c }} {{ 'disabled' if not ready[c] }}>{{ name }}{{ ' (not set up)' if not ready[c] }}</option>{% endfor %}</select></label>
+  <p class="form-error" hidden></p><button type="submit">Save</button>
+</form><p class="quiet">Times are in {{ user.timezone|replace('_', ' ') }}.</p></section></aside>
+</div>
+{% endblock %}

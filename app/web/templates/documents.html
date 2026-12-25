@@ -1,0 +1,18 @@
+{% extends "base.html" %}{% import "_macros.html" as m %}
+{% block title %}Documents{% endblock %}
+{% block main %}
+<h1>Add documents</h1>
+<form class="drop" data-upload="document">
+  <label for="files"><strong>Choose files</strong> or drop them here</label>
+  <input id="files" type="file" name="files" multiple required accept=".pdf,.docx,.txt,.png,.jpg,.jpeg">
+  <p class="quiet">PDF, Word (.docx), text, PNG or JPG. Up to {{ cfg.max_files_per_upload }} files of {{ cfg.max_upload_mb }} MB each. Scans and photos are read with text recognition.</p>
+  <ul class="results" aria-live="polite"></ul>
+</form>
+<form data-paste="text">
+  <h2>Or paste text</h2>
+  <label class="sr" for="paste">Text</label><textarea id="paste" name="text" rows="6" required minlength="10" placeholder="Paste a notice or message"></textarea>
+  <p class="form-error" hidden></p>
+  <div class="actions"><button type="submit">Add text</button><button type="button" class="link" data-fill="Dear students, the technical assessment is scheduled for 28 December at 10 AM. Registration closes on 26 December. Bring your updated resume and college ID.">Fill in an example notice</button></div>
+</form>
+{{ m.recent(recent, kinds, day, categories) }}
+{% endblock %}

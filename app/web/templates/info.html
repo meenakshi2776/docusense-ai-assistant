@@ -1,0 +1,22 @@
+{% extends "base.html" %}
+{% block title %}Important information{% endblock %}
+{% block main %}
+<h1>Important information</h1>
+<p class="lede">Every fact is shown with the sentence it came from.</p>
+<div class="tabs" role="navigation" aria-label="Kinds of information">
+  {% for k, name in fact_names.items() %}{% if counts.get(k) or k == kind %}<a href="/info?kind={{ k }}" {% if k == kind %}aria-current="page"{% endif %}>{{ name }} <span>{{ counts.get(k, 0) }}</span></a>{% endif %}{% endfor %}
+</div>
+{% if rows %}
+<ul class="rows facts-list">
+  {% for f in rows %}
+  <li>
+    <p><strong>{{ f.value }}</strong>{% if f.when_at %} <span class="when">{{ day(f.when_at, f.has_time) }}</span>{% endif %}{% if f.label and kind not in ('deadline', 'event') %} <span class="quiet">{{ f.label }}</span>{% endif %}</p>
+    <blockquote>{{ mark(f.excerpt, f.label if kind == 'deadline' else f.value) }}</blockquote>
+    {% if f.needs_confirmation %}<p class="problem">{{ f.note }}</p>{% endif %}
+    <p class="quiet"><a href="/item/{{ f.source_id }}#f-{{ f.id }}">{{ f.source.title }}</a>{% if f.page %}, page {{ f.page }}{% endif %}{% if f.sender and f.source.kind == 'whatsapp' %}, {{ f.sender }}{% endif %}
+    <button class="link" type="button" data-api="DELETE /api/facts/{{ f.id }}" data-then="remove">Remove if wrong</button></p>
+  </li>
+  {% endfor %}
+</ul>
+{% else %}<p class="empty">Nothing of this kind has been found yet.</p>{% endif %}
+{% endblock %}

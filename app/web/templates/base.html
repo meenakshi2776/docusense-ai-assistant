@@ -1,0 +1,42 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="csrf" content="{{ csrf }}">
+<title>{% block title %}DocuSense{% endblock %} | DocuSense AI</title>
+<link rel="icon" href="/static/icon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="/static/app.css">
+<script src="/static/app.js" defer></script>
+</head>
+<body>
+<a class="skip" href="#main">Skip to content</a>
+<header class="topbar">
+  <a class="brand" href="/"><img src="/static/icon.svg" alt="" width="26" height="26">DocuSense</a>
+  <button class="menu-button" type="button" aria-expanded="false" aria-controls="nav" data-menu>Menu</button>
+</header>
+<nav id="nav" class="nav" aria-label="Main">
+  <a class="brand" href="/"><img src="/static/icon.svg" alt="" width="26" height="26">DocuSense</a>
+  {% for group, links in nav %}
+  <div class="nav-group">
+    {% if group %}<p class="nav-title">{{ group }}</p>{% endif %}
+    {% for key, href, label in links %}
+    <a href="{{ href }}" {% if page == key %}aria-current="page"{% endif %}>{{ label }}{% if key == 'reminders' and unread %} <span class="count" aria-label="{{ unread }} unread">{{ unread }}</span>{% endif %}</a>
+    {% endfor %}
+  </div>
+  {% endfor %}
+  <div class="nav-foot">
+    <span>{{ user.email or 'Guest workspace' }}</span>
+    <button class="link" type="button" data-api="POST /api/auth/logout" data-then="/login"{% if user.is_guest %} data-confirm="Leave and delete this guest workspace? Everything in it is removed now."{% endif %}>{{ 'Leave and delete' if user.is_guest else 'Sign out' }}</button>
+  </div>
+</nav>
+<main id="main" tabindex="-1">
+  {% if user.is_guest %}
+  <p class="strip">Guest workspace. It is private to this browser and is deleted {{ day(user.expires_at, true) }}.</p>
+  {% endif %}
+  {% block main %}{% endblock %}
+</main>
+<div id="toast" role="status" aria-live="polite" hidden></div>
+{% include "_task_dialog.html" %}
+</body>
+</html>

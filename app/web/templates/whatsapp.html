@@ -1,0 +1,18 @@
+{% extends "base.html" %}{% import "_macros.html" as m %}
+{% block title %}WhatsApp chat{% endblock %}
+{% block main %}
+<h1>Add a WhatsApp chat</h1>
+<p class="lede">DocuSense reads only the export file you choose. It has no access to your WhatsApp account and can't see new messages, so export again when you want an update.</p>
+<ol class="steps">
+  <li>In WhatsApp, open the chat.</li>
+  <li>Android: tap the three dots, then More, then Export chat. iPhone: tap the chat name, then Export chat.</li>
+  <li>Choose <strong>Without media</strong> and save the file. If you get a .zip, open it and use the .txt file inside.</li>
+</ol>
+{% if not user.chat_names %}<p class="notice">Tell DocuSense <a href="/settings">your name in WhatsApp</a> first, so it can tell your tasks from other people's.</p>{% endif %}
+<form class="drop" data-upload="whatsapp">
+  <label for="files"><strong>Choose the exported .txt file</strong> or drop it here</label>
+  <input id="files" type="file" name="files" multiple required accept=".txt">
+  <ul class="results" aria-live="polite"></ul>
+</form>
+{{ m.recent(recent, kinds, day, categories) }}
+{% endblock %}

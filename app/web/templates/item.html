@@ -1,0 +1,57 @@
+{% extends "base.html" %}{% import "_macros.html" as m %}
+{% block title %}{{ s.title }}{% endblock %}
+{% block main %}
+<p class="crumb"><a href="/inbox">Inbox</a></p>
+<h1>{{ s.title }}</h1>
+<p class="lede-meta">{{ kinds[s.kind] }}{% if s.sender %} from {{ s.sender }}{% endif %}. {% if s.received_at %}Dated {{ day(s.received_at, s.kind != 'document') }}, added{% else %}Added{% endif %} {{ day(s.imported_at, true) }}.{% if s.origin == 'gmail' %} Imported from Gmail.{% endif %}</p>
+{% if s.status in ('queued', 'processing') %}
+<p class="working" data-pending="{{ s.id }}">Reading and analysing. This page updates by itself.</p>
+{% elif s.status == 'failed' %}
+<div class="notice bad"><p>{{ s.error }}</p><button type="button" class="small" data-api="POST /api/sources/{{ s.id }}/retry" data-then="reload">Retry</button>
+<button type="button" class="small plain" data-api="DELETE /api/sources/{{ s.id }}" data-then="/inbox">Delete</button></div>
+{% else %}
+{% if similar %}<p class="notice">This looks almost the same as <a href="/item/{{ similar.id }}">{{ similar.title }}</a>, which you already have.</p>{% endif %}
+<div class="columns">
+<div>
+  <section><h2>Summary</h2><p class="summary">{{ s.summary }}</p>
+  {% if s.keywords %}<p class="quiet">Key terms: {{ s.keywords|join(', ') }}</p>{% endif %}</section>
+  {% if tasks %}<section><h2>What to do</h2><ul class="tasks">{% for t in tasks %}{{ m.task_row(t, due, priorities, day, local) }}{% endfor %}</ul></section>
+  {% else %}<section><h2>What to do</h2><p>No action was found in this item.</p></section>{% endif %}
+  <section><h2>What it says</h2>
+  {% for kind, rows in facts.items() %}
+  <details class="facts" {{ 'open' if kind in ('deadline', 'event', 'amount', 'required_document', 'requirement', 'decision', 'commitment', 'question') }}>
+    <summary>{{ fact_names.get(kind, kind) }} <span class="quiet">{{ rows|length }}</span></summary>
+    <ul>{% for f in rows %}<li>
+      <p><strong>{{ f.value }}</strong>{% if f.when_at %} {{ day(f.when_at, f.has_time) }}{% endif %}{% if f.label and kind not in ('deadline', 'event') %} <span class="quiet">{{ f.label }}</span>{% endif %}</p>
+      {% if f.excerpt != f.value %}<blockquote><a href="#f-{{ f.id }}">{{ mark(f.excerpt, f.label if kind in ('deadline',) else (f.value if kind not in ('event', 'commitment') else '')) }}</a></blockquote>{% endif %}
+      {% if f.needs_confirmation or f.note %}<p class="quiet">{{ f.note }}{% if f.needs_confirmation %} Needs confirmation.{% endif %}</p>{% endif %}
+    </li>{% endfor %}</ul>
+  </details>
+  {% else %}<p>No dates, amounts or requirements were found.</p>{% endfor %}</section>
+</div>
+<aside>
+  <section><h2>Priority</h2>
+    <p>{{ m.level(s.priority, priorities) }}</p>
+    <ul class="reasons">{% for r in s.priority_reasons %}<li>{{ r }}</li>{% endfor %}</ul>
+    <label>Change priority <select data-patch="/api/sources/{{ s.id }}" data-field="priority"><option value="auto" {{ 'selected' if not s.priority_manual }}>Worked out for me</option>{% for k, v in priorities.items() %}<option value="{{ k }}" {{ 'selected' if s.priority_manual and s.priority == k }}>{{ v }}</option>{% endfor %}</select></label>
+    <label>Category{% if s.category_confidence %} <span class="quiet">{{ (s.category_confidence * 100)|round|int }}% sure</span>{% endif %} <select data-patch="/api/sources/{{ s.id }}" data-field="category">{% for k, v in categories.items() %}<option value="{{ k }}" {{ 'selected' if s.category == k }}>{{ v }}</option>{% endfor %}</select></label>
+  </section>
+  <section><h2>Ask about this</h2>
+    <form data-ask><input type="hidden" name="source_id" value="{{ s.id }}"><label class="sr" for="q">Question</label><input id="q" name="question" required minlength="3" maxlength="500" placeholder="What should I bring?"><button type="submit" class="small">Ask</button></form>
+    <div class="answers" aria-live="polite"></div>
+  </section>
+  {% if s.notes %}<section><h2>Good to know</h2><ul class="reasons">{% for n in s.notes %}<li>{{ n }}</li>{% endfor %}</ul></section>{% endif %}
+  <section><h2>Manage</h2>
+    <p class="stack">{% if has_file %}<a href="/api/sources/{{ s.id }}/original">Download the original</a>{% endif %}
+    <button class="link" type="button" data-api="PATCH /api/sources/{{ s.id }}" data-body='{"is_read":false}' data-then="/inbox">Mark as unread</button>
+    <button class="link bad" type="button" data-api="DELETE /api/sources/{{ s.id }}" data-confirm="Delete this item with its facts, tasks and reminders? This can't be undone." data-then="/inbox">Delete this item</button></p>
+    <details><summary>Processing history</summary><ul class="reasons">{% for h in history %}<li>{{ h.stage|capitalize }}: {{ h.duration_ms }} ms{% if h.detail %}, {{ h.detail }}{% endif %}</li>{% endfor %}</ul></details>
+  </section>
+</aside>
+</div>
+<section class="original"><h2>Original text</h2>
+  {% if pages %}<details><summary>Show the original page{{ 's' if pages|length > 1 }}</summary><div class="pages">{% for p in pages %}<img loading="lazy" src="/api/sources/{{ s.id }}/preview/{{ p }}" alt="Page {{ p }} of the original">{% endfor %}</div></details>{% endif %}
+  <div class="source-text">{{ marked }}</div>
+</section>
+{% endif %}
+{% endblock %}

@@ -1,0 +1,38 @@
+{% extends "base.html" %}
+{% block title %}Settings{% endblock %}
+{% block main %}
+<h1>Settings</h1>
+<form class="settings" data-api="PATCH /api/settings" data-then="toast:Settings saved.">
+  <fieldset><legend>You</legend>
+    <label>Name <input name="display_name" value="{{ user.display_name }}" maxlength="80"></label>
+    <label>Your name in WhatsApp chats <input name="chat_names" value="{{ user.chat_names|join(', ') }}" maxlength="300"></label><p class="hint">As it appears in exports. Separate several with commas. Used to tell which tasks are yours.</p>
+  </fieldset>
+  <fieldset><legend>Dates</legend>
+    <label>Time zone <select name="timezone">{% for z in zones %}<option value="{{ z }}" {{ 'selected' if z == user.timezone }}>{{ z|replace('_', ' ') }}</option>{% endfor %}{% if user.timezone not in zones %}<option selected>{{ user.timezone }}</option>{% endif %}</select></label>
+    <label>Read 05/06/2027 as <select name="date_order"><option value="DMY" {{ 'selected' if user.date_order == 'DMY' }}>5 June (day first)</option><option value="MDY" {{ 'selected' if user.date_order == 'MDY' }}>May 6 (month first)</option></select></label><p class="hint">Dates like this are still marked for you to confirm.</p>
+  </fieldset>
+  <fieldset><legend>Usual reminders</legend>
+    <div class="offsets">{% for minutes, name in [(10080, '1 week before'), (4320, '3 days before'), (1440, '1 day before'), (180, '3 hours before'), (120, '2 hours before'), (60, '1 hour before'), (15, '15 minutes before')] %}<label class="check"><input type="checkbox" name="reminder_offsets" data-list="number" value="{{ minutes }}" {{ 'checked' if minutes in user.reminder_offsets }}> {{ name }}</label>{% endfor %}</div>
+    <p class="hint">When only a day is known, reminders count back from 9 AM that day.</p>
+    <p>Send them to</p>
+    <label class="check"><input type="checkbox" checked disabled> This app</label>
+    {% for c, name in [('email', 'Email'), ('whatsapp', 'WhatsApp')] %}<label class="check"><input type="checkbox" name="reminder_channels" data-list value="{{ c }}" {{ 'checked' if c in user.reminder_channels }} {{ 'disabled' if not ready[c] }}> {{ name }}{% if not ready[c] %} <a href="/integrations">Set up</a>{% endif %}</label>{% endfor %}
+  </fieldset>
+  <fieldset><legend>Privacy</legend>
+    <label class="check"><input type="checkbox" name="keep_originals" {{ 'checked' if user.keep_originals }}> Keep original files so I can preview and download them</label><p class="hint">Turning this off deletes stored originals now. Extracted text and tasks stay.</p>
+    {% if cfg.llm_ready %}<label class="check"><input type="checkbox" name="allow_llm" {{ 'checked' if user.allow_llm }}> Let an external language model word my answers</label><p class="hint">When on, your question and up to five matching passages are sent to {{ cfg.llm_model }}. Off by default.</p>{% endif %}
+  </fieldset>
+  <p class="form-error" hidden></p><button type="submit">Save settings</button>
+</form>
+{% if not user.is_guest %}
+<form class="settings" data-api="POST /api/settings/password" data-then="toast"><fieldset><legend>Password</legend>
+  <label>Current password <input type="password" name="current" autocomplete="current-password" required></label><label>New password <input type="password" name="new" autocomplete="new-password" minlength="10" required></label>
+  <p class="form-error" hidden></p><button type="submit" class="plain">Change password</button></fieldset></form>
+{% endif %}
+<section class="settings"><h2>Your data</h2>
+  <p><a href="/api/export">Download everything as JSON</a></p>
+  <p><button type="button" class="danger" data-api="DELETE /api/data" data-then="/" data-confirm="Delete every document, chat, email, task and reminder? This can't be undone.">Delete all content</button>
+  <button type="button" class="danger" data-api="DELETE /api/account" data-then="/login" data-confirm="Delete your account and everything in it? This can't be undone.">Delete account</button></p>
+  <p class="quiet"><a href="/privacy">What is stored and who sees it</a></p>
+</section>
+{% endblock %}

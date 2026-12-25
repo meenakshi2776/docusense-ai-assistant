@@ -1,0 +1,50 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>DocuSense AI: never miss important information</title>
+<meta name="description" content="Turn documents, WhatsApp chat exports and emails into deadlines, tasks and reminders, with the source shown for every fact.">
+<link rel="icon" href="/static/icon.svg" type="image/svg+xml"><link rel="stylesheet" href="/static/app.css"><script src="/static/app.js" defer></script>
+</head>
+<body class="door">
+<main id="main">
+  <section class="pitch">
+    <p class="brand"><img src="/static/icon.svg" alt="" width="30" height="30">DocuSense AI</p>
+    <h1>Never miss important information.</h1>
+    <p class="lede">Add a notice, a WhatsApp chat export or an email. DocuSense finds the dates, amounts and things to do, and reminds you in time.</p>
+    <figure class="specimen">
+      <p>Dear students, the technical assessment is scheduled for <mark>28 December at 10 AM</mark>. Registration closes on <mark>26 December</mark>. Bring your <mark>updated resume and college ID</mark>.</p>
+      <figcaption>
+        <ul>
+          <li><strong>Complete registration</strong> by 26 December</li>
+          <li><strong>Attend technical assessment</strong> on 28 December at 10:00 AM</li>
+          <li><strong>Bring</strong> updated resume, college ID</li>
+        </ul>
+        <p class="quiet">An example notice and what DocuSense extracts from it.</p>
+      </figcaption>
+    </figure>
+  </section>
+  <section class="enter">
+    {% if cfg.allow_guest %}
+    <div class="try">
+      <h2>Try it now</h2>
+      <p>No sign-up needed. You get a private workspace that is deleted after {{ cfg.guest_hours }} hours.</p>
+      <button type="button" data-auth="guest">Open a guest workspace</button>
+    </div>
+    {% endif %}
+    <form data-auth-form>
+      <h2 data-auth-title>Sign in</h2>
+      <label data-signup hidden>Your name <input name="name" autocomplete="name" maxlength="80"></label>
+      <label>Email <input name="email" type="email" autocomplete="email" required></label>
+      <label>Password <input name="password" type="password" autocomplete="current-password" required minlength="1"></label>
+      <p class="hint" data-signup hidden>At least 10 characters.</p>
+      <p class="form-error" role="alert" hidden></p>
+      <div class="actions"><button type="submit" data-auth-submit>Sign in</button>
+      {% if cfg.allow_signup %}<button type="button" class="link" data-auth-switch>Create an account</button>{% endif %}</div>
+    </form>
+    <p class="quiet"><a href="/privacy">What is stored and who sees it</a><br><a href="https://github.com/meenakshi2776/docusense-ai-assistant">Source code</a></p>
+  </section>
+</main>
+<div id="toast" role="status" aria-live="polite" hidden></div>
+</body>
+</html>

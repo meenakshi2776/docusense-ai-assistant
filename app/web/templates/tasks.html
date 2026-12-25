@@ -1,0 +1,15 @@
+{% extends "base.html" %}{% import "_macros.html" as m %}
+{% block title %}Tasks{% endblock %}
+{% block main %}
+<div class="title-row"><h1>Tasks</h1><button type="button" data-edit-task="new">Add a task</button></div>
+<div class="tabs">{% for k, name in [('open', 'Open'), ('completed', 'Completed'), ('dismissed', 'Dismissed')] %}<a href="/tasks?show={{ k }}" {% if show == k %}aria-current="page"{% endif %}>{{ name }}</a>{% endfor %}</div>
+{% if show == 'open' %}
+{% set ns = namespace(any=false) %}
+{% for key, name in [('overdue', 'Overdue'), ('today', 'Today'), ('confirm', 'Dates to confirm'), ('soon', 'Next 7 days'), ('events', 'Coming up'), ('later', 'Later'), ('undated', 'No date')] %}
+{% if groups[key] %}{% set ns.any = true %}<section><h2>{{ name }}</h2><ul class="tasks">{% for t in groups[key] %}{{ m.task_row(t, due, priorities, day, local) }}{% endfor %}</ul></section>{% endif %}
+{% endfor %}
+{% if past %}{% set ns.any = true %}<section><h2>Events that have passed</h2><ul class="tasks">{% for t in past %}{{ m.task_row(t, due, priorities, day, local) }}{% endfor %}</ul></section>{% endif %}
+{% if not ns.any %}<p class="empty">No open tasks. They appear here when an import contains something to do, or you can add your own.</p>{% endif %}
+{% elif rows %}<ul class="tasks">{% for t in rows %}{{ m.task_row(t, due, priorities, day, local) }}{% endfor %}</ul>
+{% else %}<p class="empty">Nothing {{ show }} yet.</p>{% endif %}
+{% endblock %}

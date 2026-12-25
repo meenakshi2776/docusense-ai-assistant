@@ -1,0 +1,29 @@
+{% extends "base.html" %}
+{% block title %}Reminders{% endblock %}
+{% block main %}
+<h1>Reminders</h1>
+<div class="columns">
+<div>
+<section><div class="title-row"><h2>Notifications</h2>{% if unread %}<button type="button" class="small plain" data-api="POST /api/notifications/read" data-then="reload">Mark all as read</button>{% endif %}</div>
+{% if history %}<ul class="rows">{% for n in history %}
+  <li class="{{ 'unread' if n.channel == 'in_app' and not n.read_at }}">
+    <p><strong>{{ n.title }}</strong></p>{% if n.body %}<p class="pre">{{ n.body|truncate(500) }}</p>{% endif %}
+    <p class="quiet">{{ day(n.created_at, true) }}, {{ {'in_app': 'in the app', 'email': 'by email', 'whatsapp': 'by WhatsApp'}[n.channel] }}{% if n.channel != 'in_app' %}:
+    {% if n.status == 'accepted' %}accepted by the {{ 'mail server' if n.channel == 'email' else 'WhatsApp service' }}{% elif n.status == 'delivered' %}delivered{% elif n.status == 'failed' %}<span class="bad">not sent. {{ n.error }}</span>{% elif n.attempts %}trying again {{ day(n.next_attempt_at, true) }}. {{ n.error or '' }}{% else %}waiting to be sent{% endif %}{% endif %}</p>
+  </li>{% endfor %}</ul>
+{% else %}<p>Reminders, overdue alerts and your daily digest are listed here once they are sent.</p>{% endif %}</section>
+</div>
+<aside>
+<section><h2>Scheduled</h2>
+{% if upcoming %}<ul class="plain-list">{% for r in upcoming %}<li><strong>{{ day(r.remind_at, true) }}</strong><span>{{ r.task.title }}</span><button class="link" type="button" data-api="DELETE /api/reminders/{{ r.id }}" data-then="reload">Cancel</button></li>{% endfor %}</ul>
+{% else %}<p>Nothing scheduled. Reminders are set for every open task with a confirmed date.</p>{% endif %}</section>
+{% if tasks %}<section><h2>Add a reminder</h2>
+<form data-api="POST /api/reminders" data-then="reload">
+  <label>Task <select name="task_id" required>{% for t in tasks %}<option value="{{ t.id }}">{{ t.title }}</option>{% endfor %}</select></label>
+  <div class="pair"><label>Date <input type="date" name="date" required min="{{ now.strftime('%Y-%m-%d') }}"></label><label>Time <input type="time" name="time" required value="09:00"></label></div>
+  <p class="form-error" hidden></p><button type="submit">Add reminder</button>
+</form></section>{% endif %}
+<p class="quiet"><a href="/settings">Change when and how you are reminded</a></p>
+</aside>
+</div>
+{% endblock %}
