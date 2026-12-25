@@ -33,6 +33,8 @@ def clean_text(text: str) -> str:
             prev and line and not BULLET.match(line) and not re.search(r"[.!?:;]$", prev)
             and (line[0].islower() or (len(prev) > 60 and not re.match(r"[\w /]{2,30}:", line)))
         )
+        # "Rs." at the end of a line belongs to the number that starts the next one
+        wrapped = wrapped or bool(prev and re.search(r"(?:\b(?:rs\.?|inr|usd)|[₹$€£])$", prev, re.I) and line[:1].isdigit())
         if wrapped:
             out[-1] = prev[:-1] + line if re.search(r"[a-z]-$", prev) and line[0].islower() else f"{prev} {line}"
         else:

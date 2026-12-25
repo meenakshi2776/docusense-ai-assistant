@@ -387,7 +387,7 @@ def extract_segment(
                 near = [Span(h.start, h.end, h.text) for h in here]
                 title_text, kind = _deadline_title(clause if _find_action(clause) else sent.text[: hit.end - sent.start]
                                                    if _find_action(sent.text[: hit.end - sent.start]) else clause, near,
-                                                   f"{spans[index - 1].text if index else ''} {title}")
+                                                   f"{' '.join(s.text for s in spans[max(0, index - 3):index])} {title}")
                 f = fact("deadline", title_text, hit.start, hit.end, sent.text, label=hit.text, **common)
                 with_deadline.add(index)
                 if make_tasks:

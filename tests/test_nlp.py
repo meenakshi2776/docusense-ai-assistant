@@ -8,6 +8,7 @@ import pytest
 from app.nlp import chat, classify, extract, priority, qa, summarize
 from app.nlp.dates import find_dates
 from app.nlp.embeddings import embed
+from app.nlp.preprocess import clean_text
 
 TZ = ZoneInfo("Asia/Kolkata")
 REF = datetime(2026, 12, 25, 9, 0, tzinfo=TZ)  # a Friday
@@ -86,6 +87,11 @@ def test_past_events_and_receipts_create_no_tasks():
 def test_postponed_event_uses_the_new_date():
     r = extract.extract_segment("The viva planned for 28 December stands postponed. The new date is 4 January 2027.", REF)
     assert [f.when.date() for f in facts(r, "event")] == [date(2027, 1, 4)]
+
+
+def test_amount_split_over_two_lines():
+    r = extract.extract_segment(clean_text("ELECTRICITY BILL Amount payable: Rs.\n2,340.\nPlease keep this copy.\nDue date: 15 March 2031."), REF)
+    assert [(t.title, t.description) for t in r.tasks if t.due] == [("Pay the electricity bill", "Amount: Rs. 2,340")]
 
 
 def test_compound_event_names_stay_whole():
