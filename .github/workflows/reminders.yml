@@ -16,4 +16,5 @@ jobs:
         env:
           APP_URL: ${{ vars.APP_URL }}
           JOBS_TOKEN: ${{ secrets.JOBS_TOKEN }}
-        run: curl --fail --silent --show-error --retry 5 --retry-all-errors --retry-delay 20 --max-time 90 -X POST -H "Authorization: Bearer $JOBS_TOKEN" "${APP_URL%/}/api/jobs/tick"
+        run: |
+          curl --fail --silent --show-error --retry 5 --retry-all-errors --retry-delay 20 --max-time 90 -X POST -H "Authorization: Bearer $JOBS_TOKEN" "${APP_URL%/}/api/jobs/tick"
