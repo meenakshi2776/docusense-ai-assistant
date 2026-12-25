@@ -126,7 +126,7 @@ TEST_DATABASE_URL=postgresql://user:pass@host/db pytest       # PostgreSQL (use 
 python scripts/evaluate.py test
 ```
 
-171 tests cover extraction, OCR, parsing, dates, priority, tasks, retrieval, reminders, delivery, isolation between users, deletion and hostile input. Email tests send through a real SMTP server on localhost. See [docs/testing.md](docs/testing.md).
+172 tests cover extraction, OCR, parsing, dates, priority, tasks, retrieval, reminders, delivery, isolation between users, deletion and hostile input. Email tests send through a real SMTP server on localhost. See [docs/testing.md](docs/testing.md).
 
 ## Deployment
 

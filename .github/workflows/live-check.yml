@@ -1,0 +1,27 @@
+# Checks the public deployment end to end with a guest workspace that is deleted afterwards. Run by hand.
+name: Live check
+on:
+  workflow_dispatch:
+    inputs:
+      url:
+        description: Address of the deployment
+        required: true
+        default: https://docusense-ai-ezgv.onrender.com
+permissions:
+  contents: read
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v5
+      - name: Wake the app
+        env:
+          URL: ${{ inputs.url }}
+        run: |
+          curl -fsS --retry 6 --retry-all-errors --retry-delay 15 --max-time 90 "${URL%/}/healthz"
+      - name: Run the checks
+        env:
+          URL: ${{ inputs.url }}
+        run: |
+          python3 scripts/smoke.py "$URL"

@@ -1,6 +1,6 @@
 # Testing
 
-`pytest` runs 171 tests in about 15 seconds. The schema is built by the real migrations, so a forgotten migration fails the suite. CI runs it on SQLite and PostgreSQL, then builds the Docker image, starts it with 512 MB of memory and runs `scripts/smoke.py` against it.
+`pytest` runs 172 tests in about 15 seconds. The schema is built by the real migrations, so a forgotten migration fails the suite. CI runs it on SQLite and PostgreSQL, then builds the Docker image, starts it with 512 MB of memory and runs `scripts/smoke.py` against it.
 
 | File | Covers |
 | --- | --- |
@@ -16,4 +16,4 @@ What is real and what is simulated:
 
 Bugs these checks caught during development include requests to someone else being filed as the user's tasks, a quadratic scan that took a minute on a 200,000-character document, and "review meeting" being cut to "review".
 
-After deploying, run `python scripts/smoke.py https://YOUR-ADDRESS`. It uses a guest workspace and deletes it.
+After deploying, run `python scripts/smoke.py https://YOUR-ADDRESS`, or start the *Live check* workflow on GitHub. It imports fictional samples, including a scan, into a guest workspace and deletes it.
