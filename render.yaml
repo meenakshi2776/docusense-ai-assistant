@@ -1,0 +1,15 @@
+# Render Blueprint: free web service. The database is external (see docs/deployment.md).
+services:
+  - type: web
+    name: docusense-ai
+    runtime: docker
+    plan: free
+    region: singapore
+    healthCheckPath: /livez
+    envVars:
+      - {key: ENVIRONMENT, value: production}
+      - {key: SECRET_KEY, generateValue: true}
+      - {key: JOBS_TOKEN, generateValue: true}
+      - {key: DATABASE_URL, sync: false}
+      # The free service sleeps, so .github/workflows/reminders.yml triggers reminders instead.
+      - {key: SCHEDULER_ENABLED, value: "false"}

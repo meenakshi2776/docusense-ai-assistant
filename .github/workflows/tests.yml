@@ -1,0 +1,41 @@
+name: Tests
+on:
+  push:
+    branches: [main]
+  pull_request:
+permissions:
+  contents: read
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: postgres:17-alpine
+        env: {POSTGRES_PASSWORD: postgres, POSTGRES_DB: docusense}
+        ports: ["5432:5432"]
+        options: --health-cmd pg_isready --health-interval 5s --health-retries 10
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-python@v6
+        with: {python-version: "3.13", cache: pip, cache-dependency-path: "requirements*.txt"}
+      - run: sudo apt-get update && sudo apt-get install -y tesseract-ocr
+      - run: pip install -r requirements-dev.txt
+      - run: ruff check .
+      - name: Tests on SQLite
+        run: pytest
+      - name: Tests on PostgreSQL
+        run: pytest
+        env: {TEST_DATABASE_URL: "postgresql://postgres:postgres@localhost:5432/docusense"}
+  image:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+      - run: docker build -t docusense .
+      - name: Start with 512 MB and import a notice
+        run: |
+          docker run -d --name app -m 512m -p 8000:8000 -e ENVIRONMENT=production -e SECRET_KEY=$(openssl rand -hex 32) -e DATABASE_URL=sqlite:////data/app.db docusense
+          for i in $(seq 40); do curl -sf localhost:8000/healthz && break; sleep 2; done
+          python3 scripts/smoke.py http://localhost:8000
+          docker stats --no-stream app
+      - if: failure()
+        run: docker logs app

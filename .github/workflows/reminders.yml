@@ -1,0 +1,19 @@
+# Runs reminders, overdue alerts and digests for a deployment on a host that sleeps.
+# Set the repository variable APP_URL and the secret JOBS_TOKEN. Without them this does nothing.
+name: Reminders
+on:
+  schedule:
+    - cron: "7,22,37,52 * * * *"
+  workflow_dispatch:
+permissions: {}
+jobs:
+  tick:
+    if: vars.APP_URL != ''
+    runs-on: ubuntu-latest
+    timeout-minutes: 6
+    steps:
+      - name: Run one scheduler pass
+        env:
+          APP_URL: ${{ vars.APP_URL }}
+          JOBS_TOKEN: ${{ secrets.JOBS_TOKEN }}
+        run: curl --fail --silent --show-error --retry 5 --retry-all-errors --retry-delay 20 --max-time 90 -X POST -H "Authorization: Bearer $JOBS_TOKEN" "${APP_URL%/}/api/jobs/tick"

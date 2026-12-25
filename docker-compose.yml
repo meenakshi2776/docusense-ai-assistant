@@ -1,0 +1,18 @@
+# Self-hosted copy with PostgreSQL:  SECRET_KEY=... docker compose up --build
+services:
+  app:
+    build: .
+    ports: ["8000:8000"]
+    environment:
+      SECRET_KEY: ${SECRET_KEY:?set a random value}
+      DATABASE_URL: postgresql://docusense:docusense@db/docusense
+      BASE_URL: ${BASE_URL:-http://localhost:8000}
+    depends_on:
+      db: {condition: service_healthy}
+  db:
+    image: postgres:17-alpine
+    environment: {POSTGRES_USER: docusense, POSTGRES_PASSWORD: docusense, POSTGRES_DB: docusense}
+    volumes: ["pgdata:/var/lib/postgresql/data"]
+    healthcheck: {test: ["CMD-SHELL", "pg_isready -U docusense"], interval: 5s, retries: 10}
+volumes:
+  pgdata:
