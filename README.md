@@ -4,6 +4,8 @@
 
 [![Tests](https://github.com/meenakshi2776/docusense-ai-assistant/actions/workflows/tests.yml/badge.svg)](https://github.com/meenakshi2776/docusense-ai-assistant/actions/workflows/tests.yml)
 
+**Live application:** https://docusense-ai-ezgv.onrender.com (choose *Open a guest workspace*, no sign-up needed). It runs on a free host that sleeps when unused, so the first visit can take about a minute. Please don't upload sensitive documents to it.
+
 ![Dashboard with a two-week strip, today's tasks and a date waiting for confirmation](docs/screenshots/dashboard.png)
 
 *Screenshots use fictional example files.*
@@ -130,7 +132,7 @@ python scripts/evaluate.py test
 
 ## Deployment
 
-The repository includes a `Dockerfile`, a Render blueprint and a workflow that triggers reminders on hosts that sleep. [docs/deployment.md](docs/deployment.md) covers a free setup with persistent storage. A public link will be added here once a deployment has been verified.
+The repository includes a `Dockerfile`, a Render blueprint and a workflow that triggers reminders on hosts that sleep. [docs/deployment.md](docs/deployment.md) covers a free setup with persistent storage. The [live application](https://docusense-ai-ezgv.onrender.com) runs this way on Render and Neon. The *Live check* workflow tests it end to end.
 
 ## Documentation
 

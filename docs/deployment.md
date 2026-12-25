@@ -12,7 +12,10 @@ DocuSense needs a host that runs containers (for Tesseract), a database that out
 ## Steps
 
 1. **Neon:** create a project (choose the Singapore region) and copy the connection string.
-2. **Render:** *New > Blueprint*, choose this repository, and paste the connection string as `DATABASE_URL`. `SECRET_KEY` and `JOBS_TOKEN` are generated. The first build takes several minutes.
+2. **Render:** *New > Blueprint*, choose this repository, and paste the connection string as `DATABASE_URL`. `SECRET_KEY` and `JOBS_TOKEN` are generated. The first build takes a few minutes.
+   - If Render doesn't ask for `DATABASE_URL`, the first deploy fails with "unable to open database file". Add the variable under *Environment* and save with a redeploy.
+   - Copy the string with Neon's connection pooling turned **off**.
+   - If pushes don't deploy automatically, connect your GitHub account in Render, or use *Manual Deploy*.
 3. **Check it:** `python scripts/smoke.py https://YOUR-APP.onrender.com`
 4. **Reminders:** in Render, copy `JOBS_TOKEN` from *Environment*. In GitHub, under *Settings > Secrets and variables > Actions*, add it as a **secret** named `JOBS_TOKEN` and add a **variable** `APP_URL` with the app's address. Run the *Reminders* workflow once by hand.
 5. **Optional:** add email, Gmail or WhatsApp settings from [integrations.md](integrations.md) in Render's *Environment*.
