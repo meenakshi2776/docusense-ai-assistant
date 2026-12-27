@@ -390,3 +390,12 @@ def test_scheduler_catches_up_as_soon_as_the_app_wakes(cfg, monkeypatch):
     cfg(scheduler_enabled=True, scheduler_interval_seconds=900)
     with TestClient(main.app):
         assert ran.wait(12)
+
+
+def test_email_settings_forgive_capitals_and_spaces(monkeypatch):
+    from app.config import Settings
+
+    for name, value in (("EMAIL_PROVIDER", " Brevo "), ("EMAIL_FROM", " a@b.example "), ("BREVO_API_KEY", '"key" ')):
+        monkeypatch.setenv(name, value)
+    settings = Settings()
+    assert settings.email_ready and (settings.email_from, settings.brevo_api_key) == ("a@b.example", "key")

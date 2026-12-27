@@ -74,6 +74,16 @@ class Settings(BaseSettings):
         self.base_url = (self.base_url or self.render_external_url or "http://localhost:8000").rstrip("/")
         return self
 
+    @field_validator("email_provider", "smtp_tls")
+    @classmethod
+    def _choice(cls, value: str) -> str:
+        return value.strip().strip("\"'").lower()  # "Brevo" typed into a hosting dashboard should work
+
+    @field_validator("email_from", "brevo_api_key")
+    @classmethod
+    def _trimmed(cls, value: str) -> str:
+        return value.strip().strip("\"'")
+
     @field_validator("database_url")
     @classmethod
     def _driver(cls, value: str) -> str:
