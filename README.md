@@ -128,7 +128,7 @@ TEST_DATABASE_URL=postgresql://user:pass@host/db pytest       # PostgreSQL (use 
 python scripts/evaluate.py test
 ```
 
-180 tests cover extraction, OCR, parsing, dates, priority, tasks, retrieval, reminders, delivery, encryption, password reset, isolation between users, deletion and hostile input. Email tests send through a real SMTP server on localhost. See [docs/testing.md](docs/testing.md).
+181 tests cover extraction, OCR, parsing, dates, priority, tasks, retrieval, reminders, delivery, encryption, password reset, isolation between users, deletion and hostile input. Email tests send through a real SMTP server on localhost. See [docs/testing.md](docs/testing.md).
 
 ## Deployment
 
@@ -145,7 +145,7 @@ The repository includes a `Dockerfile`, a Render blueprint and a workflow that t
 - Answers are quoted sentences, not written prose, unless an external model is switched on. Two of five unanswerable test questions got an irrelevant quote instead of "not found".
 - Content is encrypted in the database, but not end to end: the running server has to read it, so whoever runs the server could too.
 - Password reset and email reminders need an email provider to be set up.
-- On a sleeping free host, reminders can be 15 minutes late or more.
+- On the free host, reminders arrive within about 15 minutes if a monitor keeps the app awake, and can be hours late if not.
 
 ## Possible next steps
 

@@ -11,5 +11,6 @@ services:
       - {key: SECRET_KEY, generateValue: true}
       - {key: JOBS_TOKEN, generateValue: true}
       - {key: DATABASE_URL, sync: false}
-      # The free service sleeps, so .github/workflows/reminders.yml triggers reminders instead.
-      - {key: SCHEDULER_ENABLED, value: "false"}
+      # Every 15 minutes while awake, and once on waking. Rarer than the default so that Neon's database can sleep.
+      - {key: SCHEDULER_ENABLED, value: "true"}
+      - {key: SCHEDULER_INTERVAL_SECONDS, value: "900"}

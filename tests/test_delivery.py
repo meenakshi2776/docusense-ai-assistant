@@ -376,3 +376,17 @@ def test_external_scheduler_needs_the_token(me, cfg):
     cfg(jobs_token="t" * 32)
     assert me.post("/api/jobs/tick", headers={"Authorization": "Bearer nope"}).status_code == 403
     assert "reminders" in me.post("/api/jobs/tick", headers={"Authorization": f"Bearer {'t' * 32}"}).json()
+
+
+def test_scheduler_catches_up_as_soon_as_the_app_wakes(cfg, monkeypatch):
+    import threading
+
+    from fastapi.testclient import TestClient
+
+    from app import main
+
+    ran = threading.Event()
+    monkeypatch.setattr(main, "tick", ran.set)
+    cfg(scheduler_enabled=True, scheduler_interval_seconds=900)
+    with TestClient(main.app):
+        assert ran.wait(12)

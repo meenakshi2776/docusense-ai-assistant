@@ -1,20 +1,25 @@
-# Runs reminders, overdue alerts and digests for a deployment on a host that sleeps.
+# Backup trigger for reminders on a host that sleeps. GitHub often delays or skips scheduled runs by hours,
+# so a deployment that needs timely reminders should also be kept awake (see docs/deployment.md).
 # Set the repository variable APP_URL and the secret JOBS_TOKEN. Without them this does nothing.
 name: Reminders
 on:
   schedule:
-    - cron: "7,22,37,52 * * * *"
+    - cron: "17 * * * *"
   workflow_dispatch:
 permissions: {}
 jobs:
   tick:
     if: vars.APP_URL != ''
     runs-on: ubuntu-latest
-    timeout-minutes: 6
+    timeout-minutes: 12
     steps:
       - name: Run one scheduler pass
         env:
           APP_URL: ${{ vars.APP_URL }}
           JOBS_TOKEN: ${{ secrets.JOBS_TOKEN }}
         run: |
-          curl --fail --silent --show-error --retry 5 --retry-all-errors --retry-delay 20 --max-time 90 -X POST -H "Authorization: Bearer $JOBS_TOKEN" "${APP_URL%/}/api/jobs/tick"
+          for attempt in $(seq 20); do  # a sleeping app answers 502 until it is up
+            curl -fsS --max-time 60 -o /dev/null "${APP_URL%/}/livez" && break
+            sleep 15
+          done
+          curl --fail --silent --show-error --retry 3 --retry-all-errors --retry-delay 10 --max-time 90 -X POST -H "Authorization: Bearer $JOBS_TOKEN" "${APP_URL%/}/api/jobs/tick"

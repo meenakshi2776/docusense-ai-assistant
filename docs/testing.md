@@ -1,6 +1,6 @@
 # Testing
 
-`pytest` runs 180 tests in about 15 seconds. The schema is built by the real migrations, so a forgotten migration fails the suite. CI runs it on SQLite and PostgreSQL, then builds the Docker image, starts it with 512 MB of memory and runs `scripts/smoke.py` against it.
+`pytest` runs 181 tests in about 15 seconds. The schema is built by the real migrations, so a forgotten migration fails the suite. CI runs it on SQLite and PostgreSQL, then builds the Docker image, starts it with 512 MB of memory and runs `scripts/smoke.py` against it.
 
 | File | Covers |
 | --- | --- |

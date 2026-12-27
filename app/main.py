@@ -1,6 +1,7 @@
 """Application factory: middleware, routes, scheduler and error pages."""
 import logging
 from contextlib import asynccontextmanager
+from datetime import timedelta
 from pathlib import Path
 
 from apscheduler.schedulers.background import BackgroundScheduler
@@ -12,7 +13,7 @@ from sqlalchemy import text
 from starlette.exceptions import HTTPException as StarletteHTTPException
 
 from .config import get_settings
-from .db import SessionLocal
+from .db import SessionLocal, utcnow
 from .jobs import tick
 from .services import pipeline
 from .web import api, pages
@@ -39,7 +40,8 @@ async def lifespan(app: FastAPI):
     scheduler = None
     if cfg.scheduler_enabled:
         scheduler = BackgroundScheduler(timezone="UTC")
-        scheduler.add_job(_scheduled_tick, "interval", seconds=cfg.scheduler_interval_seconds, max_instances=1, coalesce=True)
+        scheduler.add_job(_scheduled_tick, "interval", seconds=cfg.scheduler_interval_seconds, max_instances=1, coalesce=True,
+                          next_run_time=utcnow() + timedelta(seconds=5))  # catch up straight after a sleeping host wakes
         scheduler.start()
     yield
     if scheduler:
