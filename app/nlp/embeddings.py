@@ -1,4 +1,5 @@
 """all-MiniLM-L6-v2 sentence embeddings (pretrained, int8 ONNX) run with onnxruntime, without PyTorch."""
+import os
 import threading
 from functools import lru_cache
 
@@ -14,9 +15,11 @@ _lock = threading.Lock()
 
 @lru_cache(maxsize=1)
 def _load():
+    os.environ["ORT_DISABLE_TELEMETRY"] = "1"  # read when the library loads
     import onnxruntime as ort
     from tokenizers import Tokenizer, models, normalizers, pre_tokenizers, processors
 
+    ort.disable_telemetry_events()  # the library can report usage to its maker; this app promises that nothing leaves
     options = ort.SessionOptions()
     options.intra_op_num_threads = 2
     options.enable_cpu_mem_arena = False  # keeps resident memory low on small hosts

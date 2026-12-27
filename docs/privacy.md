@@ -4,7 +4,7 @@ The user-facing notice is served at `/privacy`.
 
 ## What leaves the server
 
-By default, nothing. OCR, extraction, summaries, embeddings and answers run locally. Data goes elsewhere only through features a user switches on: notifications (email provider or Meta), the calendar link, and the external language model.
+By default, nothing. ONNX Runtime can report library usage to Microsoft; the app turns that off. OCR, extraction, summaries, embeddings and answers run locally. Data goes elsewhere only through features a user switches on: notifications (email provider or Meta), the calendar link, and the external language model.
 
 ## Controls
 
