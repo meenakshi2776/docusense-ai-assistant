@@ -4,7 +4,7 @@ Everything here is optional. If a setting is missing, the Integrations page says
 
 ## Email notifications
 
-Status: SMTP tested against a local mail server. Brevo tested against a simulated API.
+Status: SMTP tested against a local mail server. Brevo is in use on the live application.
 
 **SMTP** (local use, or a host that allows it): set `EMAIL_PROVIDER=smtp`, `EMAIL_FROM`, `SMTP_HOST`, `SMTP_PORT`, `SMTP_USERNAME`, `SMTP_PASSWORD`. For a Gmail address, use `smtp.gmail.com`, port 587 and an [app password](https://support.google.com/accounts/answer/185833), never the account password.
 

@@ -49,7 +49,7 @@ It is meant for students following college notices, job seekers tracking intervi
 | Document, WhatsApp export and email file import | Working |
 | In-app notifications, digest, scheduler | Working |
 | Email notifications over SMTP | Working; tested against a local mail server. Needs your provider's details |
-| Email notifications over Brevo's HTTP API | Implemented and tested against a simulated API; not yet used with a live account |
+| Email notifications over Brevo's HTTP API | Working on the live application; confirmation codes have been received |
 | Calendar link (iCalendar feed) | Implemented; output is tested, not yet subscribed to from a live calendar service |
 | Gmail import (OAuth, read-only) | Implemented and tested against a simulated Google; **not yet authorised or tested with a live account** |
 | WhatsApp Business notifications | Implemented and tested against a simulated API; **not yet tested with a live account** |
